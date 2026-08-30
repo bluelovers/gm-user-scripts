@@ -32,6 +32,9 @@ declare global
 		 * DM5 下一頁函式
 		 */
 		ShowNext?: () => void;
+
+		jQuery?: JQueryStatic;
+		$?: JQueryStatic;
 	}
 }
 

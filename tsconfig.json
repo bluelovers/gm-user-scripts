@@ -19,6 +19,7 @@
     "noEmit": true,
     "types": [
       "bun",
+      "jquery",
       "node"
     ]
   },

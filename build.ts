@@ -23,23 +23,33 @@ function requireArg(args: string[], i: number, flag: string): string
 	return val;
 }
 
-function isAllowedPath(input: string, allowedDirs: readonly string[]): boolean
+function isAllowedPath(input: string, { exactDirs, prefixDirs }: { exactDirs?: readonly string[]; prefixDirs?: readonly string[] }): boolean
 {
-	return allowedDirs.some(dir => pathIsSame(input, dir) || pathInsideDirectory(input, dir));
+	if (exactDirs?.some(dir => pathIsSame(input, dir)))
+	{
+		return true;
+	}
+
+	if (prefixDirs?.some(dir => pathInsideDirectory(input, dir)))
+	{
+		return true;
+	}
+
+	return false;
 }
 
 function validatePaths(srcDir: string, distDir: string): void
 {
 	if (pathInsideDirectory(srcDir, __ROOT)
-		&& !isAllowedPath(srcDir, [__SRC, __TEST_TEMP, __TEST_FIXTURE]))
+		&& !isAllowedPath(srcDir, { exactDirs: [__SRC], prefixDirs: [__TEST_TEMP, __TEST_FIXTURE] }))
 	{
-		throw new RangeError(`[src] 路徑不允許：${srcDir}\n  專案內只允許 __SRC、__TEST_TEMP、__TEST_FIXTURE`);
+		throw new RangeError(`[src] 路徑不允許：${srcDir}\n  專案內只允許 __SRC（精確）、__TEST_TEMP、__TEST_FIXTURE 及其子目錄`);
 	}
 
 	if (pathInsideDirectory(distDir, __ROOT)
-		&& !isAllowedPath(distDir, [__DIST, __TEST_TEMP]))
+		&& !isAllowedPath(distDir, { exactDirs: [__DIST], prefixDirs: [__TEST_TEMP] }))
 	{
-		throw new RangeError(`[out] 路徑不允許：${distDir}\n  專案內只允許 __DIST、__TEST_TEMP`);
+		throw new RangeError(`[out] 路徑不允許：${distDir}\n  專案內只允許 __DIST（精確）、__TEST_TEMP 及其子目錄`);
 	}
 }
 

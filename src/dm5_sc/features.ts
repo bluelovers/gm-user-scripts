@@ -1,5 +1,6 @@
 import { applyStyles, firstListValue, isVisible, scrollToElement, _uf_fixsize2 } from '../lib/dom.js';
-import { lazyUnsafeWindow, throttle, _uf_done } from '../lib/event.js';
+import { throttle, _uf_done } from '../lib/event.js';
+import { lazyUnsafeWindow } from '../lib/env/window.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import { EnumKeyCode } from '../lib/keycodes.js';
 

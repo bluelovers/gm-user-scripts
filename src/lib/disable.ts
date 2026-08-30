@@ -1,13 +1,33 @@
 import { applyStyles, toList } from './dom.js';
-import { lazyUnsafeWindow, removeEventListenerAll } from './event.js';
+import { removeEventListenerAll } from './event.js';
+import { resolveJQueryAll } from './env/jquery.js';
+
+export interface IOptions
+{
+	/** 額外要處理的事件類型（會與預設事件合併） */
+	types?: string[];
+}
 
 /**
  * 恢復被禁用的右鍵菜單和拖曳功能
  * @param mode - 模式 (1=移除屬性, 2=移除屬性和事件監聽器)
  * @param selector - 選擇器，默認為所有元素
+ * @param options - 額外選項
  */
-export function _uf_disable_nocontextmenu(mode: number, selector?: string): void
+export function _uf_disable_nocontextmenu(mode: number, selector?: string, options: IOptions = {}): void
 {
+	const fn_events = [
+		'dragstart',
+		'contextmenu',
+		'selectstart',
+		'mousedown',
+		'mouseup',
+		'source',
+		'copy',
+		'select',
+		...(options.types ?? []),
+	];
+
 	const elements = selector
 		? document.querySelectorAll(selector)
 		: [document.body, document.documentElement];
@@ -36,8 +56,6 @@ export function _uf_disable_nocontextmenu(mode: number, selector?: string): void
 
 	if (mode > 1)
 	{
-		const fn_events = ['dragstart', 'contextmenu', 'selectstart', 'mousedown', 'mouseup'];
-
 		elements.forEach(el =>
 		{
 			if (!el || !(el instanceof HTMLElement))
@@ -73,18 +91,20 @@ export function _uf_disable_nocontextmenu(mode: number, selector?: string): void
 			});
 		});
 
-		// @ts-ignore
-		const $ = lazyUnsafeWindow.$;
+		// =====================================================================
+		// jQuery 處理 — 取得所有 jQuery 實例並逐一處理
+		// =====================================================================
+		const jqList = resolveJQueryAll();
 
-		if ($ && $.fn && $.fn.jquery)
+		jqList.forEach((jq: any) =>
 		{
 			try
 			{
-				let arr = $('body, html');
+				let arr = jq(selector ?? 'body, html');
 
 				if (selector)
 				{
-					arr = arr.add(selector);
+					arr = arr.add('body, html');
 				}
 
 				arr
@@ -115,7 +135,7 @@ export function _uf_disable_nocontextmenu(mode: number, selector?: string): void
 
 				['unbind', 'die', 'off'].forEach((fn: string) =>
 				{
-					if ($.fn[fn])
+					if (jq.fn[fn])
 					{
 						fn_events.forEach(event =>
 						{
@@ -135,6 +155,6 @@ export function _uf_disable_nocontextmenu(mode: number, selector?: string): void
 			{
 				console.error('jQuery error in _uf_disable_nocontextmenu:', e);
 			}
-		}
+		});
 	}
 }

@@ -1,5 +1,6 @@
 import { applyStyles } from '../lib/dom.js';
-import { debounce, lazyUnsafeWindow, _uf_done } from '../lib/event.js';
+import { debounce, _uf_done } from '../lib/event.js';
+import { lazyUnsafeWindow } from '../lib/env/window.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import { getScrollbarSize } from '../lib/dom.js';
 import { EnumKeyCode } from '../lib/keycodes.js';

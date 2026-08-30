@@ -9,8 +9,8 @@ import {
 	debounce,
 	throttle,
 	_uf_done,
-	lazyUnsafeWindow,
 } from '../lib/event.js';
+import { lazyUnsafeWindow } from '../lib/env/window.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import { EnumKeyCode } from '../lib/keycodes.js';
 
