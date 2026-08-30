@@ -11,6 +11,18 @@ importers:
       keycodes:
         specifier: ^1.0.0
         version: 1.0.0
+      path-dir-normalize:
+        specifier: ^1.0.33
+        version: 1.0.33(ts-toolbelt@9.6.0)
+      path-in-dir:
+        specifier: ^1.0.13
+        version: 1.0.13(ts-toolbelt@9.6.0)
+      path-is-same:
+        specifier: ^1.0.29
+        version: 1.0.29(ts-toolbelt@9.6.0)
+      path-parents:
+        specifier: ^1.0.36
+        version: 1.0.36(ts-toolbelt@9.6.0)
       sort-object-keys2:
         specifier: ^3.0.8
         version: 3.0.8
@@ -38,6 +50,9 @@ packages:
 
   '@lazy-array/util-unique@1.0.7':
     resolution: {integrity: sha512-Qd3yR/Zpd+r7XvyTTjS11U2cNr5xLKttBlC2O2bMpugbxPK9vNE/Wo1zIQc59cIK9ksygCJB2PJZ2TrOjvS9Mw==}
+
+  '@lazy-node/types-path@1.0.3':
+    resolution: {integrity: sha512-5Bnl5s5jh7o14i0oa7gj+Y0fDLIlri3+KVZmv4gk0OFGuOrOEmWBBCI9ky3Syip5g/yPHZdfa+WO5BVJMUpMdw==}
 
   '@types/bun@1.4.0':
     resolution: {integrity: sha512-K+lZULY23vRgK/CfTjFIV+tyifaNdSMlPh9j+6mQ/cLfpOznLyAuzgV/JQysyECpkBQLVMSyvjlr2fBUSA9wFQ==}
@@ -173,6 +188,24 @@ packages:
     engines: {node: '>=4'}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
+  path-dir-normalize@1.0.33:
+    resolution: {integrity: sha512-8HNC9fS2147pny860Dzx0sMqJqpMbQrDJUDJJNllEUPgiwyfKo9NdvyH0UCQeSkdqOD5ZBtyXF2H218QyknbZg==}
+
+  path-in-dir@1.0.13:
+    resolution: {integrity: sha512-Y99FHpvnDGbfmnWVsWl2WQRkUIJCGjg06fRCzz50Oy+k6IIAWz2zOtvAvroCBYPOC4aVTW2OOV2Kk0j+paECyg==}
+
+  path-is-network-drive@1.0.24:
+    resolution: {integrity: sha512-sux7NWiMq/ul8EEQTQbdM1m/zr+Rrq11/P9tEBgxMgTnVHS8f54tQm0kfrTxkvPNg/OVkRjHNgSia5VxnawOZg==}
+
+  path-is-same@1.0.29:
+    resolution: {integrity: sha512-9YQfgkPIbiEC24XhFjILOp2BvqXMFfgu5up9MdHNUQFnPVG31BzTiPv4O8bv4DCnpPg8pHXVpPkfopnAcvHoFw==}
+
+  path-parents@1.0.36:
+    resolution: {integrity: sha512-i3vJxaSsfsd9D8FTjs5TepXEhNYcKp/FxBhCx5UeiEJzwLlPVPZ/Ie7qzcRNuvSfX5CJ+2W9QVbyJDgUIbAFHA==}
+
+  path-strip-sep@1.0.21:
+    resolution: {integrity: sha512-V5Lvyhx0fE6/wEk/YseTtoRQIaD32cepnzrQ1b3kOzOxxDoSglry8IZ1b6LPObIeIbpC0+i9ygUsBNhkOttQKw==}
+
   sort-object-keys2@3.0.8:
     resolution: {integrity: sha512-48gnNhe7RvUc6PNFI3IHfAxoqWzSCqmOat2VlTYnvf6QZU7hmiOa4FTnDt9wmq9NiWtLSla+0P2r0LHC8N213A==}
 
@@ -204,9 +237,20 @@ packages:
   undici-types@8.3.0:
     resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
 
+  upath2@3.1.25:
+    resolution: {integrity: sha512-fPfgMpV+E3tcLMOdeJzQihp8D06q6Ro97gSdyMMNBoQg/w7LcLqf0+TiFvYdJzcxu02OMDM3nnTdl8EIFHfnBw==}
+
 snapshots:
 
   '@lazy-array/util-unique@1.0.7': {}
+
+  '@lazy-node/types-path@1.0.3(ts-toolbelt@9.6.0)':
+    dependencies:
+      '@types/node': 26.4.0
+      ts-type: 3.0.13(ts-toolbelt@9.6.0)
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - ts-toolbelt
 
   '@types/bun@1.4.0':
     dependencies:
@@ -282,6 +326,45 @@ snapshots:
 
   keycodes@1.0.0: {}
 
+  path-dir-normalize@1.0.33(ts-toolbelt@9.6.0):
+    dependencies:
+      path-strip-sep: 1.0.21
+      tslib: 2.8.1
+      upath2: 3.1.25(ts-toolbelt@9.6.0)
+    transitivePeerDependencies:
+      - ts-toolbelt
+
+  path-in-dir@1.0.13(ts-toolbelt@9.6.0):
+    dependencies:
+      path-dir-normalize: 1.0.33(ts-toolbelt@9.6.0)
+      tslib: 2.8.1
+      upath2: 3.1.25(ts-toolbelt@9.6.0)
+    transitivePeerDependencies:
+      - ts-toolbelt
+
+  path-is-network-drive@1.0.24:
+    dependencies:
+      tslib: 2.8.1
+
+  path-is-same@1.0.29(ts-toolbelt@9.6.0):
+    dependencies:
+      tslib: 2.8.1
+      upath2: 3.1.25(ts-toolbelt@9.6.0)
+    transitivePeerDependencies:
+      - ts-toolbelt
+
+  path-parents@1.0.36(ts-toolbelt@9.6.0):
+    dependencies:
+      path-is-same: 1.0.29(ts-toolbelt@9.6.0)
+      tslib: 2.8.1
+      upath2: 3.1.25(ts-toolbelt@9.6.0)
+    transitivePeerDependencies:
+      - ts-toolbelt
+
+  path-strip-sep@1.0.21:
+    dependencies:
+      tslib: 2.8.1
+
   sort-object-keys2@3.0.8:
     dependencies:
       '@lazy-array/util-unique': 1.0.7
@@ -327,3 +410,13 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.0.2
 
   undici-types@8.3.0: {}
+
+  upath2@3.1.25(ts-toolbelt@9.6.0):
+    dependencies:
+      '@lazy-node/types-path': 1.0.3(ts-toolbelt@9.6.0)
+      '@types/node': 26.4.0
+      path-is-network-drive: 1.0.24
+      path-strip-sep: 1.0.21
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - ts-toolbelt

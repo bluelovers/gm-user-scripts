@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "keycodes": "^1.0.0",
+    "path-dir-normalize": "^1.0.33",
+    "path-in-dir": "^1.0.13",
+    "path-is-same": "^1.0.29",
+    "path-parents": "^1.0.36",
     "sort-object-keys2": "^3.0.8",
     "ts-type": "^3.0.13",
     "ts-type-object-entries": "^1.0.10",
