@@ -223,6 +223,105 @@
     });
     return element;
   }
+  function scrollToElement(element) {
+    if (!element) {
+      return;
+    }
+    const list = toList(element);
+    let target = null;
+    for (const el of list) {
+      if (isVisible(el)) {
+        target = el;
+        break;
+      }
+    }
+    if (!target) {
+      target = list[0];
+    }
+    if (target) {
+      target.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+  }
+  function calc_scale(width, height) {
+    return width / height;
+  }
+  function _uf_fixsize2(elem, area, force, scrollsize) {
+    let ok;
+    force = force || 0;
+    if (area === true || area === elem) {
+      scrollsize = null;
+      ok = true;
+    } else if (area) {
+      ok = area;
+    } else {
+      ok = window;
+    }
+    if (!scrollsize || ok === true || scrollsize.width === undefined && scrollsize.height === undefined || !scrollsize.width && !scrollsize.height) {
+      scrollsize = null;
+    } else {
+      if (scrollsize === "auto") {
+        scrollsize = { width: "auto", height: "auto" };
+      }
+      scrollsize.width = scrollsize.width || 0;
+      scrollsize.height = scrollsize.height || 0;
+    }
+    toList(elem).forEach((element) => {
+      if (!(element instanceof HTMLElement)) {
+        return;
+      }
+      const img = element;
+      let container = ok === true ? element : ok instanceof HTMLElement ? ok : window;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      let w2, h2;
+      if (container === window) {
+        w2 = window.innerWidth;
+        h2 = window.innerHeight;
+      } else {
+        const c = container;
+        w2 = c.offsetWidth;
+        h2 = c.offsetHeight;
+      }
+      if (scrollsize) {
+        if (container === window) {
+          w2 = scrollsize.width === "auto" ? window.innerWidth : w2 - scrollsize.width;
+          h2 = scrollsize.height === "auto" ? window.innerHeight : h2 - scrollsize.height;
+        } else {
+          const c = container;
+          w2 = scrollsize.width === "auto" ? c.clientWidth : w2 - scrollsize.width;
+          h2 = scrollsize.height === "auto" ? c.clientHeight : h2 - scrollsize.height;
+        }
+      }
+      let w3 = w;
+      let h3 = h;
+      if (w > w2) {
+        w3 = w2;
+        h3 = h * (w2 / w);
+        if (h3 > h2) {
+          w3 = w3 * (h2 / h3);
+          h3 = h2;
+        }
+      } else if (force > 1) {
+        let scale = calc_scale(w, h);
+        w3 = w2 * scale;
+        h3 = h2;
+      } else if (force || h > h2) {
+        w3 = w * calc_scale(h2, h);
+        h3 = h2;
+        if (w3 > w2) {
+          w3 = w2;
+          h3 = h * calc_scale(w2, w);
+        }
+      }
+      element.style.width = `${w3}px`;
+      element.style.height = `${h3}px`;
+      element.dataset.naturalWidth = String(w);
+      element.dataset.naturalHeight = String(h);
+      element.dataset.width = String(w3);
+      element.dataset.height = String(h3);
+    });
+    return elem;
+  }
 
   // src/lib/event.ts
   var lazyUnsafeWindow = (() => {
@@ -350,11 +449,7 @@
   // src/dm5_sc/index.ts
   var import_keycodes2 = __toESM(require_dist(), 1);
 
-  // src/dm5_sc/styles.ts
-  var scrollSize = {
-    width: null,
-    height: null
-  };
+  // src/lib/comic-style.ts
   var comic_style = {
     page: {
       position: "absolute",
@@ -392,6 +487,12 @@
     }
   };
 
+  // src/dm5_sc/styles.ts
+  var scrollSize = {
+    width: null,
+    height: null
+  };
+
   // src/dm5_sc/features.ts
   var import_keycodes = __toESM(require_dist(), 1);
   function getImages() {
@@ -415,25 +516,6 @@
   function _getAnchorID() {
     return `ipg${lazyUnsafeWindow.DM5_PAGE + 1}`;
   }
-  function scrollToElement(element) {
-    if (element) {
-      const list = Array.from(element instanceof NodeList || Array.isArray(element) ? element : [element]);
-      let target = null;
-      for (const el of list) {
-        if (isVisible(el)) {
-          target = el;
-          break;
-        }
-      }
-      if (!target) {
-        target = list[0];
-      }
-      if (target) {
-        console.log("scrollToElement", target, target.getBoundingClientRect?.());
-        target.scrollIntoView({ behavior: "instant", block: "start" });
-      }
-    }
-  }
   function scrollToImage() {
     let target = document.querySelector(`#showimage, #${_getAnchorID()}`);
     if (!target) {
@@ -441,82 +523,6 @@
     }
     console.log("scrollToImage", target, window.scrollX, window.scrollY, document.querySelector(`#showimage`));
     scrollToElement(target);
-  }
-  function calc_scale(width, height) {
-    return width / height;
-  }
-  function _uf_fixsize2(elem, area, force, scrollsize) {
-    let ok;
-    if (area === true || area === elem) {
-      scrollsize = null;
-      ok = true;
-    } else if (area) {
-      ok = area;
-    } else {
-      ok = window;
-    }
-    if (!scrollsize || ok === true || scrollsize.width === undefined && scrollsize.height === undefined || !scrollsize.width && !scrollsize.height) {
-      scrollsize = null;
-    } else {
-      if (scrollsize === "auto") {
-        scrollsize = { width: "auto", height: "auto" };
-      }
-      scrollsize.width = scrollsize.width || 0;
-      scrollsize.height = scrollsize.height || 0;
-    }
-    Array.from(elem).forEach((element) => {
-      if (!(element instanceof HTMLElement)) {
-        return;
-      }
-      let container = ok === true ? element : ok instanceof HTMLElement ? ok : window;
-      let w = element.naturalWidth || element.width;
-      let h = element.naturalHeight || element.height;
-      let w2, h2;
-      if (container === window) {
-        w2 = window.innerWidth;
-        h2 = window.innerHeight;
-      } else {
-        w2 = container.offsetWidth;
-        h2 = container.offsetHeight;
-      }
-      if (scrollsize) {
-        if (container === window) {
-          w2 = scrollsize.width === "auto" ? window.innerWidth : w2 - scrollsize.width;
-          h2 = scrollsize.height === "auto" ? window.innerHeight : h2 - scrollsize.height;
-        } else {
-          w2 = scrollsize.width === "auto" ? container.clientWidth : w2 - scrollsize.width;
-          h2 = scrollsize.height === "auto" ? container.clientHeight : h2 - scrollsize.height;
-        }
-      }
-      let w3 = w;
-      let h3 = h;
-      if (w > w2) {
-        w3 = w2;
-        h3 = h * (w2 / w);
-        if (h3 > h2) {
-          w3 = w3 * (h2 / h3);
-          h3 = h2;
-        }
-      } else if (force > 1) {
-        let scale = calc_scale(w, h);
-        w3 = w2 * scale;
-        h3 = h2;
-      } else if (force || h > h2) {
-        w3 = w * calc_scale(h2, h);
-        h3 = h2;
-        if (w3 > w2) {
-          w3 = w2;
-          h3 = h * calc_scale(w2, w);
-        }
-      }
-      element.style.width = `${w3}px`;
-      element.style.height = `${h3}px`;
-      element.dataset.naturalWidth = w;
-      element.dataset.naturalHeight = h;
-      element.dataset.width = w3;
-      element.dataset.height = h3;
-    });
-    return elem;
   }
   function updateImageStyles() {
     imgElements = getImages();

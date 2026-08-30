@@ -2,7 +2,7 @@ import { applyStyles } from '../lib/dom.js';
 import { debounce, lazyUnsafeWindow, _uf_done } from '../lib/event.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import { getScrollbarSize } from '../lib/dom.js';
-import keycodes from 'keycodes';
+import { EnumKeyCode } from '../lib/keycodes.js';
 
 import { comic_style } from '../lib/comic-style.js';
 import { scrollSize } from './styles.js';
@@ -160,9 +160,9 @@ else if (window.location.pathname?.match(/comichistory|bookmarker|search|manhua-
 
 		switch (key)
 		{
-			case keycodes('pageup'):
+		case EnumKeyCode.PageUp:
 
-			case keycodes('left'):
+		case EnumKeyCode.Left:
 				let el = document.querySelector('#search_fy a + .current');
 
 				if (el)
@@ -204,9 +204,9 @@ else if (window.location.pathname?.match(/comichistory|bookmarker|search|manhua-
 				}
 
 				break;
-			case keycodes('pagedown'):
+		case EnumKeyCode.PageDown:
 
-			case keycodes('right'):
+		case EnumKeyCode.Right:
 				_a = document.querySelector('#search_fy .current + a, .page-pagination li:has(a.active) + li a');
 
 				if (_a)

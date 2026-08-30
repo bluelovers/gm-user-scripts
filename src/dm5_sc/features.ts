@@ -1,7 +1,7 @@
 import { applyStyles, firstListValue, isVisible, scrollToElement, _uf_fixsize2 } from '../lib/dom.js';
 import { lazyUnsafeWindow, throttle, _uf_done } from '../lib/event.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
-import keycodes from 'keycodes';
+import { EnumKeyCode } from '../lib/keycodes.js';
 
 import { comic_style } from '../lib/comic-style.js';
 import { scrollSize } from './styles.js';
@@ -154,7 +154,7 @@ export function handleKeydown(event: KeyboardEvent): boolean
 
 	console.log('handleKeydown', key, typeof lazyUnsafeWindow !== 'undefined');
 
-	if (key === keycodes('pageup') || key === keycodes('left'))
+	if (key === EnumKeyCode.PageUp || key === EnumKeyCode.Left)
 	{
 		if (lazyUnsafeWindow.ShowPre)
 		{
@@ -174,7 +174,7 @@ export function handleKeydown(event: KeyboardEvent): boolean
 			}
 		}
 	}
-	else if (key === keycodes('pagedown') || key === keycodes('right'))
+	else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
 	{
 		const lastWin = document.querySelector('#last-win');
 		const viewBtnNext = isVisible(lastWin) ? lastWin!.querySelector('a.view-btn-next') : null;
@@ -217,8 +217,8 @@ export function handleImageClick(event: Event): void
 
 	const keydownEvent = new KeyboardEvent('keydown', {
 		key: 'PageDown',
-		keyCode: keycodes('pagedown'),
-		which: keycodes('pagedown'),
+		keyCode: EnumKeyCode.PageDown,
+		which: EnumKeyCode.PageDown,
 		bubbles: true,
 		cancelable: true,
 	});

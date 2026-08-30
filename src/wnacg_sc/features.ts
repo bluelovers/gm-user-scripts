@@ -11,7 +11,7 @@ import {
 	lazyUnsafeWindow,
 } from '../lib/event.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
-import keycodes from 'keycodes';
+import { EnumKeyCode } from '../lib/keycodes.js';
 
 import { comic_style } from '../lib/comic-style.js';
 
@@ -145,7 +145,7 @@ function mainPhotoBody(): void
 	{
 		const key = event.keyCode || (event as any).which;
 
-		if (key === keycodes('pageup') || key === keycodes('left'))
+		if (key === EnumKeyCode.PageUp || key === EnumKeyCode.Left)
 		{
 			const btns = document.querySelectorAll('.newpage a.btntuzao');
 			const a = btns[0];
@@ -157,7 +157,7 @@ function mainPhotoBody(): void
 				(a as HTMLElement).click();
 			}
 		}
-		else if (key === keycodes('pagedown') || key === keycodes('right'))
+		else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
 		{
 			const btns = document.querySelectorAll('.newpage a.btntuzao');
 			const a = btns[btns.length - 1];
@@ -352,7 +352,7 @@ function mainImgList(): void
 
 		const key = event.keyCode || (event as any).which;
 
-		if (key === keycodes('pageup') || key === keycodes('left'))
+		if (key === EnumKeyCode.PageUp || key === EnumKeyCode.Left)
 		{
 			if (i > 0)
 			{
@@ -369,7 +369,7 @@ function mainImgList(): void
 				scrollToElement(a.parentElement || a);
 			}
 		}
-		else if (key === keycodes('pagedown') || key === keycodes('right'))
+		else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
 		{
 			if (i < imgs.length - 1)
 			{
@@ -440,7 +440,7 @@ function mainIndex(): void
 	{
 		const key = event.keyCode || (event as any).which;
 
-		if (key === keycodes('pageup') || key === keycodes('left'))
+		if (key === EnumKeyCode.PageUp || key === EnumKeyCode.Left)
 		{
 			const a = document.querySelector('.paginator .prev a');
 
@@ -450,7 +450,7 @@ function mainIndex(): void
 				(a as HTMLElement).click();
 			}
 		}
-		else if (key === keycodes('pagedown') || key === keycodes('right'))
+		else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
 		{
 			const a = document.querySelector('.paginator .next a');
 
