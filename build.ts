@@ -1,7 +1,9 @@
 import { resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pathInsideDirectory } from 'path-in-dir';
+import { pathIsSame } from 'path-is-same';
 import { buildAll, buildOne, IBuildOptions } from './src/build-core';
-import { __DIST, __ROOT, __SRC } from './__root';
+import { __DIST, __ROOT, __SRC, __TEST_TEMP, __TEST_FIXTURE } from './__root';
 
 interface IParsedArgs extends IBuildOptions
 {
@@ -15,10 +17,30 @@ function requireArg(args: string[], i: number, flag: string): string
 
 	if (val == null || val?.trim() === '')
 	{
-		throw new Error(`[${flag}] 需要指定一個值`);
+		throw new TypeError(`[${flag}] 需要指定一個值`);
 	}
 
 	return val;
+}
+
+function isAllowedPath(input: string, allowedDirs: readonly string[]): boolean
+{
+	return allowedDirs.some(dir => pathIsSame(input, dir) || pathInsideDirectory(input, dir));
+}
+
+function validatePaths(srcDir: string, distDir: string): void
+{
+	if (pathInsideDirectory(srcDir, __ROOT)
+		&& !isAllowedPath(srcDir, [__SRC, __TEST_TEMP, __TEST_FIXTURE]))
+	{
+		throw new RangeError(`[src] 路徑不允許：${srcDir}\n  專案內只允許 __SRC、__TEST_TEMP、__TEST_FIXTURE`);
+	}
+
+	if (pathInsideDirectory(distDir, __ROOT)
+		&& !isAllowedPath(distDir, [__DIST, __TEST_TEMP]))
+	{
+		throw new RangeError(`[out] 路徑不允許：${distDir}\n  專案內只允許 __DIST、__TEST_TEMP`);
+	}
 }
 
 function parseArgs(): IParsedArgs
@@ -72,6 +94,8 @@ function parseArgs(): IParsedArgs
 }
 
 const { targetName, ...options } = parseArgs();
+
+validatePaths(options.srcDir, options.distDir);
 
 if (targetName)
 {

@@ -76,7 +76,7 @@ export function renderMeta(name: string, meta?: IUserscriptMeta | string): strin
 
 		if (!hasInclude && !hasMatch)
 		{
-			throw new Error(`[${name}] metadata 必須包含 include 或 match（至少其一）`);
+			throw new TypeError(`[${name}] metadata 必須包含 include 或 match（至少其一）`);
 		}
 
 		// name 未設定時預設為資料夾名稱
@@ -142,7 +142,7 @@ export function renderMeta(name: string, meta?: IUserscriptMeta | string): strin
 		return lines.join('\n');
 	}
 
-	throw new Error('Invalid meta type');
+	throw new TypeError('Invalid meta type');
 }
 
 /**
