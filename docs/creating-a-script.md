@@ -112,8 +112,32 @@ if (someKey === keycodes('pageup'))
 ## 建置
 
 ```bash
-pnpm run build        # 編譯 src 下所有腳本目錄 → dist/
+pnpm run build              # 編譯 src 下所有腳本目錄 → dist/
+pnpm run build dm5_sc       # 僅編譯指定目錄
 ```
+
+### CLI 參數
+
+| 參數 | 簡寫 | 說明 |
+| --- | --- | --- |
+| `--src <path>` | `-s` | 指定腳本原始碼目錄（預設：`src/`） |
+| `--out <path>` | `-o` | 指定編譯輸出目錄（預設：`dist/`） |
+| `<dir>` | — | 指定要編譯的單一目錄名稱或路徑 |
+
+- 傳入**目錄名稱**（如 `dm5_sc`）：以 `src/` 為基礎尋找該目錄並編譯。
+- 傳入**完整路徑**（如 `./src/dm5_sc` 或 `/abs/path/dm5_sc`）：自動從中提取 `srcDir` 與目錄名稱。
+- 同時指定 `--src` 與路徑形式的目標目錄時，路徑解析結果會覆蓋 `--src`。
+
+### 範例
+
+```bash
+pnpm run build                        # 編譯全部
+pnpm run build dm5_sc                 # 僅編譯 dm5_sc
+pnpm run build --src other_src dm5_sc # 指定 src 目錄 + 單一脚本
+pnpm run build --out build_output     # 自訂輸出目錄
+```
+
+---
 
 輸出位於 `dist/<目錄名>.user.js`，`==UserScript==` 標頭位於檔案最頂端，
 整體包裝為 `(() => { ... })();` 的 IIFE，可直接匯入 Tampermonkey / Violentmonkey。
