@@ -14,305 +14,304 @@
 // ==/UserScript==
 (() => {
   // src/lib/dom.ts
-  function toList(element) {
-    if (element instanceof NodeList || Array.isArray(element)) {
-      return Array.from(element);
-    }
-    return [element];
+  function x(t) {
+    if (t instanceof NodeList || Array.isArray(t))
+      return Array.from(t);
+    return [t];
   }
-  function isVisible(element) {
-    if (!element || !(element instanceof HTMLElement)) {
-      return false;
-    }
-    if (element.offsetParent === null && element.style.position !== "fixed") {
-      const parent = element.parentElement;
-      if (parent && parent !== document.body && parent !== document.documentElement) {
-        const parentStyle = window.getComputedStyle(parent);
-        if (parentStyle.display === "none" || parentStyle.visibility === "hidden" || parentStyle.opacity === "0") {
-          return false;
-        }
+  function m(t) {
+    if (!t || !(t instanceof HTMLElement))
+      return !1;
+    if (t.offsetParent === null && t.style.position !== "fixed") {
+      let e = t.parentElement;
+      if (e && e !== document.body && e !== document.documentElement) {
+        let a = window.getComputedStyle(e);
+        if (a.display === "none" || a.visibility === "hidden" || a.opacity === "0")
+          return !1;
       }
     }
-    const style = window.getComputedStyle(element);
-    if (style.display === "none") {
-      return false;
-    }
-    if (style.visibility === "hidden") {
-      return false;
-    }
-    if (style.opacity === "0") {
-      return false;
-    }
-    const rect = element.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) {
-      return false;
-    }
-    if (element.clientWidth === 0 && element.clientHeight === 0) {
-      return false;
-    }
-    if (element.offsetWidth === 0 && element.offsetHeight === 0) {
-      return false;
-    }
+    let i = window.getComputedStyle(t);
+    if (i.display === "none")
+      return !1;
+    if (i.visibility === "hidden")
+      return !1;
+    if (i.opacity === "0")
+      return !1;
+    let n = t.getBoundingClientRect();
+    if (n.width === 0 || n.height === 0)
+      return !1;
+    if (t.clientWidth === 0 && t.clientHeight === 0)
+      return !1;
+    if (t.offsetWidth === 0 && t.offsetHeight === 0)
+      return !1;
     try {
-      const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-      const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-      const isCompletelyOutside = rect.right < -viewportWidth || rect.left > viewportWidth * 2 || rect.bottom < -viewportHeight || rect.top > viewportHeight * 2;
-      if (isCompletelyOutside) {
-        return false;
-      }
+      let e = window.innerWidth || document.documentElement.clientWidth, a = window.innerHeight || document.documentElement.clientHeight;
+      if (n.right < -e || n.left > e * 2 || n.bottom < -a || n.top > a * 2)
+        return !1;
     } catch {}
-    return true;
+    return !0;
   }
-  function applyStyles(element, ...styles) {
-    if (!element || !styles?.length) {
-      return element;
-    }
-    toList(element).forEach((el) => {
-      if (el.style) {
-        styles.forEach((style) => {
-          if (!style) {
+  function w(t, ...i) {
+    if (!t || !i?.length)
+      return t;
+    return x(t).forEach((n) => {
+      if (n.style)
+        i.forEach((e) => {
+          if (!e)
             return;
-          }
-          for (const key in style) {
-            if (Object.prototype.hasOwnProperty.call(style, key)) {
-              el.style.setProperty(key, String(style[key]));
-            }
-          }
+          for (let a in e)
+            if (Object.prototype.hasOwnProperty.call(e, a))
+              n.style.setProperty(a, String(e[a]));
         });
-      }
-    });
-    return element;
+    }), t;
   }
-  function GM_addStyle(css) {
-    const style = document.createElement("style");
-    style.textContent = css;
-    (document.head || document.documentElement).appendChild(style);
+  function T(t) {
+    let i = document.createElement("style");
+    i.textContent = t, (document.head || document.documentElement).appendChild(i);
   }
-  function scrollToElement(element) {
-    if (!element) {
+  function b(t) {
+    if (!t)
       return;
-    }
-    const list = toList(element);
-    let target = null;
-    for (const el of list) {
-      if (isVisible(el)) {
-        target = el;
+    let i = x(t), n = null;
+    for (let e of i)
+      if (m(e)) {
+        n = e;
         break;
       }
-    }
-    if (!target) {
-      target = list[0];
-    }
-    if (target) {
-      target.scrollIntoView({ behavior: "instant", block: "start" });
-    }
+    if (!n)
+      n = i[0];
+    if (n)
+      n.scrollIntoView({ behavior: "instant", block: "start" });
   }
-  function calc_scale(width, height) {
-    return width / height;
+  function S(t, i) {
+    return t / i;
   }
-  function _uf_fixsize2(elem, area, force, scrollsize) {
-    let ok;
-    force = force || 0;
-    if (area === true || area === elem) {
-      scrollsize = null;
-      ok = true;
-    } else if (area) {
-      ok = area;
-    } else {
-      ok = window;
+  function A(t, i, n, e) {
+    let a;
+    if (n = n || 0, i === !0 || i === t)
+      e = null, a = !0;
+    else if (i)
+      a = i;
+    else
+      a = window;
+    if (!e || a === !0 || e.width === void 0 && e.height === void 0 || !e.width && !e.height)
+      e = null;
+    else {
+      if (e === "auto")
+        e = { width: "auto", height: "auto" };
+      e.width = e.width || 0, e.height = e.height || 0;
     }
-    if (!scrollsize || ok === true || scrollsize.width === undefined && scrollsize.height === undefined || !scrollsize.width && !scrollsize.height) {
-      scrollsize = null;
-    } else {
-      if (scrollsize === "auto") {
-        scrollsize = { width: "auto", height: "auto" };
-      }
-      scrollsize.width = scrollsize.width || 0;
-      scrollsize.height = scrollsize.height || 0;
-    }
-    toList(elem).forEach((element) => {
-      if (!(element instanceof HTMLElement)) {
+    return x(t).forEach((s) => {
+      if (!(s instanceof HTMLElement))
         return;
+      let l = s, d = a === !0 ? s : a instanceof HTMLElement ? a : window, f = l.naturalWidth || l.width, u = l.naturalHeight || l.height, r, o;
+      if (d === window)
+        r = window.innerWidth, o = window.innerHeight;
+      else {
+        let p = d;
+        r = p.offsetWidth, o = p.offsetHeight;
       }
-      const img = element;
-      let container = ok === true ? element : ok instanceof HTMLElement ? ok : window;
-      let w = img.naturalWidth || img.width;
-      let h = img.naturalHeight || img.height;
-      let w2, h2;
-      if (container === window) {
-        w2 = window.innerWidth;
-        h2 = window.innerHeight;
-      } else {
-        const c = container;
-        w2 = c.offsetWidth;
-        h2 = c.offsetHeight;
-      }
-      if (scrollsize) {
-        if (container === window) {
-          w2 = scrollsize.width === "auto" ? window.innerWidth : w2 - scrollsize.width;
-          h2 = scrollsize.height === "auto" ? window.innerHeight : h2 - scrollsize.height;
-        } else {
-          const c = container;
-          w2 = scrollsize.width === "auto" ? c.clientWidth : w2 - scrollsize.width;
-          h2 = scrollsize.height === "auto" ? c.clientHeight : h2 - scrollsize.height;
+      if (e)
+        if (d === window)
+          r = e.width === "auto" ? window.innerWidth : r - e.width, o = e.height === "auto" ? window.innerHeight : o - e.height;
+        else {
+          let p = d;
+          r = e.width === "auto" ? p.clientWidth : r - e.width, o = e.height === "auto" ? p.clientHeight : o - e.height;
         }
+      let c = f, g = u;
+      if (f > r) {
+        if (c = r, g = u * (r / f), g > o)
+          c = c * (o / g), g = o;
+      } else if (n > 1) {
+        let p = S(f, u);
+        c = r * p, g = o;
+      } else if (n || u > o) {
+        if (c = f * S(o, u), g = o, c > r)
+          c = r, g = u * S(r, f);
       }
-      let w3 = w;
-      let h3 = h;
-      if (w > w2) {
-        w3 = w2;
-        h3 = h * (w2 / w);
-        if (h3 > h2) {
-          w3 = w3 * (h2 / h3);
-          h3 = h2;
-        }
-      } else if (force > 1) {
-        let scale = calc_scale(w, h);
-        w3 = w2 * scale;
-        h3 = h2;
-      } else if (force || h > h2) {
-        w3 = w * calc_scale(h2, h);
-        h3 = h2;
-        if (w3 > w2) {
-          w3 = w2;
-          h3 = h * calc_scale(w2, w);
-        }
-      }
-      element.style.width = `${w3}px`;
-      element.style.height = `${h3}px`;
-      element.dataset.naturalWidth = String(w);
-      element.dataset.naturalHeight = String(h);
-      element.dataset.width = String(w3);
-      element.dataset.height = String(h3);
-    });
-    return elem;
+      s.style.width = `${c}px`, s.style.height = `${g}px`, s.dataset.naturalWidth = String(f), s.dataset.naturalHeight = String(u), s.dataset.width = String(c), s.dataset.height = String(g);
+    }), t;
   }
 
   // src/lib/event.ts
-  var lazyUnsafeWindow = (() => {
-    if (typeof unsafeWindow !== "undefined") {
-      return unsafeWindow;
+  var y = /* @__PURE__ */ new WeakMap;
+  function Q(t, i) {
+    let n = y.get(t);
+    if (!n)
+      n = /* @__PURE__ */ new Map, y.set(t, n);
+    let e = n.get(i);
+    if (!e)
+      e = [], n.set(i, e);
+    return e;
+  }
+  function j(t, i) {
+    if (typeof getEventListeners === "function") {
+      let n = getEventListeners(t)?.[i];
+      if (n?.length)
+        return n.map((e) => ({
+          listener: e.listener,
+          options: e.useCapture ?? e.capture ?? !1
+        }));
     }
-    return window;
-  })();
-  function debounce(wait, func) {
-    let timeout;
-    return function(...args) {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => func.apply(this, args), wait);
+    return y.get(t)?.get(i) ?? [];
+  }
+  function F(t) {
+    if (t.__eventRegistryPatched)
+      return;
+    let i = t.addEventListener.bind(t);
+    t.addEventListener = function(n, e, a) {
+      i(n, e, a), Q(this, n).push({ listener: e, options: a });
+    }, t.__eventRegistryPatched = !0;
+  }
+  function E(t) {
+    if (t.__eventRegistryRemovePatched)
+      return;
+    let i = t.removeEventListener.bind(t);
+    t.removeEventListener = function(n, e, a) {
+      i(n, e, a);
+      let s = y.get(this)?.get(n);
+      if (s) {
+        let l = s.findIndex((d) => d.listener === e && d.options === a);
+        if (l !== -1)
+          s.splice(l, 1);
+      }
+    }, t.__eventRegistryRemovePatched = !0;
+  }
+  function B(t) {
+    F(t), E(t);
+  }
+  function _(t, i) {
+    let n;
+    return function(...e) {
+      clearTimeout(n), n = setTimeout(() => i.apply(this, e), t);
     };
   }
-  function throttle(wait, func) {
-    let lastTime = 0;
-    return function(...args) {
-      const now = Date.now();
-      if (now - lastTime >= wait) {
-        lastTime = now;
-        func.apply(this, args);
-      }
+  function I(t, i) {
+    let n = 0;
+    return function(...e) {
+      let a = Date.now();
+      if (a - n >= t)
+        n = a, i.apply(this, e);
     };
   }
-  function _uf_done(event, mode) {
-    event.stopPropagation();
-    if (!mode) {
-      event.preventDefault();
-    }
+  function v(t, i) {
+    if (t.stopPropagation(), !i)
+      t.preventDefault();
   }
-  function removeEventListenerAll(element, event, ...args) {
-    toList(element).forEach((el) => {
-      el.removeEventListener?.(event, () => {}, ...args);
-      if (typeof getEventListeners === "function") {
-        getEventListeners(el)?.[event]?.forEach((listener) => {
-          el.removeEventListener(event, listener, ...args);
-        });
-      }
+  function M(t, i, ...n) {
+    x(t).forEach((e) => {
+      B(e), [...j(e, i)].forEach(({ listener: d, options: f }) => {
+        try {
+          e.removeEventListener(i, d, f ?? n[0]);
+        } catch {}
+      });
+      let l = y.get(e);
+      if (l)
+        l.set(i, []);
     });
   }
 
+  // src/lib/env/window.ts
+  var L = (() => {
+    try {
+      if (typeof unsafeWindow < "u")
+        return unsafeWindow;
+    } catch {}
+    return window;
+  })();
+
+  // src/lib/env/jquery.ts
+  function U(t) {
+    try {
+      if (t?.fn?.jquery)
+        return t;
+    } catch {}
+    return;
+  }
+  function W() {
+    let t = L, i = [], n = /* @__PURE__ */ new Set;
+    function e(a) {
+      let s = U(a);
+      if (s && !n.has(s))
+        n.add(s), i.push(s);
+    }
+    if (e(t?.jQuery), e(t?.$), e(window.jQuery), e(window.$), typeof globalThis < "u")
+      e(globalThis.$);
+    return i;
+  }
+
   // src/lib/disable.ts
-  function _uf_disable_nocontextmenu(mode, selector) {
-    const elements = selector ? document.querySelectorAll(selector) : [document.body, document.documentElement];
-    elements.forEach((el) => {
-      if (!el || !(el instanceof HTMLElement)) {
+  function P(t, i, n = {}) {
+    let e = [
+      "dragstart",
+      "contextmenu",
+      "selectstart",
+      "mousedown",
+      "mouseup",
+      "source",
+      "copy",
+      "select",
+      ...n.types ?? []
+    ], a = i ? document.querySelectorAll(i) : [document.body, document.documentElement];
+    if (a.forEach((s) => {
+      if (!s || !(s instanceof HTMLElement))
         return;
-      }
-      el.removeAttribute("ondragstart");
-      el.removeAttribute("oncontextmenu");
-      el.removeAttribute("onselectstart");
-      el.removeAttribute("onmousedown");
-      el.removeAttribute("onmouseup");
-      el.removeAttribute("onsource");
-      applyStyles(el, {
+      s.removeAttribute("ondragstart"), s.removeAttribute("oncontextmenu"), s.removeAttribute("onselectstart"), s.removeAttribute("onmousedown"), s.removeAttribute("onmouseup"), s.removeAttribute("onsource"), w(s, {
         "-moz-user-select": "auto",
         "-webkit-user-select": "auto",
         "-ms-user-select": "auto",
         "user-select": "auto"
       });
-    });
-    if (mode > 1) {
-      const fn_events = ["dragstart", "contextmenu", "selectstart", "mousedown", "mouseup"];
-      elements.forEach((el) => {
-        if (!el || !(el instanceof HTMLElement)) {
+    }), t > 1)
+      a.forEach((l) => {
+        if (!l || !(l instanceof HTMLElement))
           return;
-        }
         try {
-          el.oncontextmenu = null;
-          el.ondragstart = null;
-          el.onselectstart = null;
-          el.onmousedown = null;
-          el.onmouseup = null;
-          el.onsource = null;
-        } catch (e) {
-          console.error(e);
+          l.oncontextmenu = null, l.ondragstart = null, l.onselectstart = null, l.onmousedown = null, l.onmouseup = null, l.onsource = null;
+        } catch (d) {
+          console.error(d);
         }
-        fn_events.forEach((event) => {
+        e.forEach((d) => {
           try {
-            removeEventListenerAll(el, event, false);
-          } catch (e) {
-            console.error(e);
+            M(l, d, !1);
+          } catch (f) {
+            console.error(f);
           }
         });
-      });
-      const $ = lazyUnsafeWindow.$;
-      if ($ && $.fn && $.fn.jquery) {
+      }), W().forEach((l) => {
         try {
-          let arr = $("body, html");
-          if (selector) {
-            arr = arr.add(selector);
-          }
-          arr.removeAttr("ondragstart").removeAttr("oncontextmenu").removeAttr("onselectstart").removeAttr("onmousedown").removeAttr("onmouseup").removeAttr("onsource").css({
+          let d = l(i ?? "body, html");
+          if (i)
+            d = d.add("body, html");
+          d.removeAttr("ondragstart").removeAttr("oncontextmenu").removeAttr("onselectstart").removeAttr("onmousedown").removeAttr("onmouseup").removeAttr("onsource").css({
             "-moz-user-select": "auto",
             "-webkit-user-select": "auto",
             "-ms-user-select": "auto",
             "user-select": "auto"
-          });
-          arr.each(function() {
+          }), d.each(function() {
             try {
               this.oncontextmenu = this.ondragstart = this.onselectstart = this.onmousedown = this.onmouseup = this.onsource = null;
-            } catch (e) {
-              console.error(e);
+            } catch (f) {
+              console.error(f);
             }
-          });
-          ["unbind", "die", "off"].forEach((fn) => {
-            if ($.fn[fn]) {
-              fn_events.forEach((event) => {
+          }), ["unbind", "die", "off"].forEach((f) => {
+            if (l.fn[f])
+              e.forEach((u) => {
                 try {
-                  arr[fn].call(arr, event);
-                } catch (e) {
-                  console.error(e);
+                  d[f].call(d, u);
+                } catch (r) {
+                  console.error(r);
                 }
               });
-            }
           });
-        } catch (e) {
-          console.error("jQuery error in _uf_disable_nocontextmenu:", e);
+        } catch (d) {
+          console.error("jQuery error in _uf_disable_nocontextmenu:", d);
         }
-      }
-    }
+      });
   }
 
   // src/lib/comic-style.ts
-  var comic_style = {
+  var h = {
     page: {
       position: "absolute",
       padding: "10px",
@@ -350,393 +349,279 @@
   };
 
   // src/wnacg_sc/features.ts
-  function adblock() {
+  function R() {
     try {
-      lazyUnsafeWindow.open = function(url, ...argv) {
-        console.log("window.open", url, ...argv);
-        if (url && url.toString().match(/wnacg/)) {
-          return window.open(url, ...argv);
-        }
+      L.open = function(t, ...i) {
+        if (console.log("window.open", t, ...i), t && t.toString().match(/wnacg/))
+          return window.open(t, ...i);
       };
-    } catch (e) {
-      console.error(e);
+    } catch (t) {
+      console.error(t);
     }
-    _uf_disable_nocontextmenu(2, ".gallary_wrap a, body, #bodywrap, a, img, input");
-    document.querySelectorAll("iframe").forEach((el) => el.remove());
+    P(2, ".gallary_wrap a, body, #bodywrap, a, img, input"), document.querySelectorAll("iframe").forEach((t) => t.remove());
     try {
-      lazyUnsafeWindow.Advisor = null;
-      lazyUnsafeWindow.adsbyjuicy = null;
+      L.Advisor = null, L.adsbyjuicy = null;
     } catch {}
   }
-  function lzyLoad() {
-    const imgs = document.querySelectorAll(".pic_box img[data-original], .uwthumb img[data-original]");
-    imgs.forEach((img) => {
-      const el = img;
-      const old = el.getAttribute("src") || "";
-      const src = el.getAttribute("data-original") || "";
-      if (old.indexOf("loading.jpg") !== -1 && src.length) {
-        el.src = src;
-      }
+  function q() {
+    document.querySelectorAll(".pic_box img[data-original], .uwthumb img[data-original]").forEach((i) => {
+      let n = i, e = n.getAttribute("src") || "", a = n.getAttribute("data-original") || "";
+      if (e.indexOf("loading.jpg") !== -1 && a.length)
+        n.src = a;
     });
   }
-  function mainPhotoBody() {
-    const photoBody = document.querySelector("#photo_body, .photo_body, #imgarea");
-    const img = document.querySelector("#photo_body .photo");
-    applyStyles(document.body, comic_style.bg_dark, comic_style.bg_dark_text);
-    applyStyles(photoBody, comic_style.body);
-    GM_addStyle(`a { color: ${comic_style.bg_dark_text.color}; }`);
-    if (img) {
-      applyStyles(img, comic_style.photo);
-      img.addEventListener("load", () => {
+  function J() {
+    let t = document.querySelector("#photo_body, .photo_body, #imgarea"), i = document.querySelector("#photo_body .photo");
+    if (w(document.body, h.bg_dark, h.bg_dark_text), w(t, h.body), T(`a { color: ${h.bg_dark_text.color}; }`), i)
+      w(i, h.photo), i.addEventListener("load", () => {
         window.dispatchEvent(new Event("resize"));
       });
-    }
-    const divPage = document.createElement("div");
-    applyStyles(divPage, comic_style.page, comic_style.bg_dark, comic_style.bg_dark_border, comic_style.bg_dark_text);
-    document.body.appendChild(divPage);
-    const tuzaoblock = document.querySelector("#tuzaoblock");
-    if (tuzaoblock) {
-      tuzaoblock.style.display = "none";
-    }
-    scrollToElement(img);
-    function updatePage() {
-      if (img) {
-        applyStyles(img, comic_style.photo);
-        _uf_fixsize2(img, window, 1);
+    let n = document.createElement("div");
+    w(n, h.page, h.bg_dark, h.bg_dark_border, h.bg_dark_text), document.body.appendChild(n);
+    let e = document.querySelector("#tuzaoblock");
+    if (e)
+      e.style.display = "none";
+    b(i);
+    function a() {
+      if (i)
+        w(i, h.photo), A(i, window, 1);
+      let s = (document.querySelector(".newpagelabel")?.textContent || "").replace(/[\n\s]/ig, "");
+      if (n.textContent = s, i) {
+        let l = i.getBoundingClientRect();
+        n.style.top = `${window.scrollY + l.top + 50}px`, n.style.left = `${window.scrollX + l.left - n.offsetWidth}px`;
       }
-      const label = (document.querySelector(".newpagelabel")?.textContent || "").replace(/[\n\s]/ig, "");
-      divPage.textContent = label;
-      if (img) {
-        const rect = img.getBoundingClientRect();
-        divPage.style.top = `${window.scrollY + rect.top + 50}px`;
-        divPage.style.left = `${window.scrollX + rect.left - divPage.offsetWidth}px`;
-      }
-      scrollToElement(img);
+      b(i);
     }
-    window.addEventListener("resize", updatePage);
-    window.addEventListener("keydown", (event) => {
-      const key = event.keyCode || event.which;
-      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
-        const btns = document.querySelectorAll(".newpage a.btntuzao");
-        const a = btns[0];
-        _uf_done(event);
-        if (a) {
-          a.click();
-        }
-      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
-        const btns = document.querySelectorAll(".newpage a.btntuzao");
-        const a = btns[btns.length - 1];
-        _uf_done(event);
-        if (a) {
-          a.click();
-        }
+    window.addEventListener("resize", a), window.addEventListener("keydown", (s) => {
+      let l = s.keyCode || s.which;
+      if (l === 33 /* PageUp */ || l === 37 /* Left */) {
+        let f = document.querySelectorAll(".newpage a.btntuzao")[0];
+        if (v(s), f)
+          f.click();
+      } else if (l === 34 /* PageDown */ || l === 39 /* Right */) {
+        let d = document.querySelectorAll(".newpage a.btntuzao"), f = d[d.length - 1];
+        if (v(s), f)
+          f.click();
       }
-    });
-    setTimeout(updatePage, 500);
+    }), setTimeout(a, 500);
   }
-  function mainImgList() {
-    const imgArea = document.querySelector("#img_list");
-    if (!imgArea) {
+  function V() {
+    let t = document.querySelector("#img_list");
+    if (!t)
       return;
+    let i = "#img_list img";
+    function n() {
+      return Array.from(document.querySelectorAll(i));
     }
-    const imgSelector = "#img_list img";
-    function getImgs() {
-      return Array.from(document.querySelectorAll(imgSelector));
-    }
-    const m = window.location.search.match(/page=(\d+)/);
-    if (m) {
-      const page = parseInt(m[1], 10);
-      window.addEventListener("load", debounce(1000, () => {
-        const imgs = getImgs();
-        const target = imgs[page - 1];
-        scrollToElement(target?.parentElement || target);
+    let e = window.location.search.match(/page=(\d+)/);
+    if (e) {
+      let r = parseInt(e[1], 10);
+      window.addEventListener("load", _(1000, () => {
+        let c = n()[r - 1];
+        b(c?.parentElement || c);
       }));
     }
-    GM_addStyle([
+    T([
       "#img_list img { vertical-align: middle; display: inline-block; }",
       "#img_list > div { padding: 0 !important; overflow: hidden; }",
-      `#img_list > div:before { content: ''; display: inline-block; vertical-align: middle; height: 100%; }`
+      "#img_list > div:before { content: ''; display: inline-block; vertical-align: middle; height: 100%; }"
     ].join(`
-`));
-    applyStyles(document.body, comic_style.body, comic_style.bg_dark);
-    const divPage = document.createElement("div");
-    applyStyles(divPage, comic_style.page, comic_style.bg_dark, comic_style.bg_dark_border, comic_style.bg_dark_text, {
+`)), w(document.body, h.body, h.bg_dark);
+    let a = document.createElement("div");
+    w(a, h.page, h.bg_dark, h.bg_dark_border, h.bg_dark_text, {
       top: "50px",
       position: "fixed"
-    });
-    document.body.appendChild(divPage);
-    function resizeImg(el) {
-      _uf_fixsize2(el, window, 1);
-      applyStyles(el, comic_style.photo);
+    }), document.body.appendChild(a);
+    function s(r) {
+      A(r, window, 1), w(r, h.photo);
     }
-    divPage.addEventListener("click", (event) => {
-      window.open(window.location.href.replace(/photos-slide-aid/, "photos-index-aid"), "_blank");
-      _uf_done(event);
+    a.addEventListener("click", (r) => {
+      window.open(window.location.href.replace(/photos-slide-aid/, "photos-index-aid"), "_blank"), v(r);
     });
-    function updateDivPageTo(target) {
-      divPage.textContent = `${parseInt(target.dataset.index || "0") + 1}/${getImgs().length}`;
-      divPage.style.left = `${window.scrollX + target.getBoundingClientRect().left - divPage.offsetWidth}px`;
+    function l(r) {
+      a.textContent = `${parseInt(r.dataset.index || "0") + 1}/${n().length}`, a.style.left = `${window.scrollX + r.getBoundingClientRect().left - a.offsetWidth}px`;
     }
-    function setupImages() {
-      const imgs = getImgs();
-      imgs.forEach((im, i) => {
-        if (im.dataset.bound) {
+    function d() {
+      n().forEach((o, c) => {
+        if (o.dataset.bound)
           return;
-        }
-        im.dataset.bound = "1";
-        im.dataset.index = String(i);
-        im.setAttribute("name", "img" + i);
-        im.addEventListener("load", () => {
-          if (im.parentElement) {
-            im.parentElement.style.height = `${window.innerHeight}px`;
-          }
-          resizeImg(im);
+        o.dataset.bound = "1", o.dataset.index = String(c), o.setAttribute("name", "img" + c), o.addEventListener("load", () => {
+          if (o.parentElement)
+            o.parentElement.style.height = `${window.innerHeight}px`;
+          s(o);
         });
-      });
-      updateDivPage();
+      }), f();
     }
-    function updateDivPage() {
-      const imgs = getImgs();
-      const onScreen = imgs.filter(isVisible);
-      const target = onScreen[onScreen.length - 1] || imgs[0];
-      if (!target) {
+    function f() {
+      let r = n(), o = r.filter(m), c = o[o.length - 1] || r[0];
+      if (!c)
         return;
-      }
-      divPage.textContent = `${parseInt(target.dataset.index || "0") + 1}/${imgs.length}`;
-      divPage.style.left = `${window.scrollX + target.getBoundingClientRect().left - divPage.offsetWidth}px`;
+      a.textContent = `${parseInt(c.dataset.index || "0") + 1}/${r.length}`, a.style.left = `${window.scrollX + c.getBoundingClientRect().left - a.offsetWidth}px`;
     }
-    const observer = new MutationObserver(() => {
-      setupImages();
-    });
-    observer.observe(imgArea, {
-      childList: true,
-      subtree: true
-    });
-    window.addEventListener("load", () => {
-      setupImages();
-      window.dispatchEvent(new Event("resize"));
-    });
-    window.addEventListener("resize", () => {
-      const imgs = getImgs();
-      imgs.forEach((im) => {
-        if (im.parentElement) {
-          im.parentElement.style.height = `${window.innerHeight}px`;
-        }
-        resizeImg(im);
+    new MutationObserver(() => {
+      d();
+    }).observe(t, {
+      childList: !0,
+      subtree: !0
+    }), window.addEventListener("load", () => {
+      d(), window.dispatchEvent(new Event("resize"));
+    }), window.addEventListener("resize", () => {
+      n().forEach((o) => {
+        if (o.parentElement)
+          o.parentElement.style.height = `${window.innerHeight}px`;
+        s(o);
       });
-    });
-    window.addEventListener("resize", debounce(100, () => {
-      const imgs = getImgs();
-      const onScreen = imgs.filter(isVisible);
-      const target = onScreen[onScreen.length - 1] || imgs[0];
-      updateDivPage();
-      scrollToElement(target?.parentElement || target);
-    }));
-    window.addEventListener("scroll", debounce(1000, () => {
+    }), window.addEventListener("resize", _(100, () => {
+      let r = n(), o = r.filter(m), c = o[o.length - 1] || r[0];
+      f(), b(c?.parentElement || c);
+    })), window.addEventListener("scroll", _(1000, () => {
       window.dispatchEvent(new Event("resize"));
-    }));
-    window.addEventListener("keydown", (event) => {
-      const imgs = getImgs();
-      let i = imgs.findIndex((im) => isVisible(im));
-      if (i < 0) {
-        i = 0;
+    })), window.addEventListener("keydown", (r) => {
+      let o = n(), c = o.findIndex((p) => m(p));
+      if (c < 0)
+        c = 0;
+      let g = r.keyCode || r.which;
+      if (g === 33 /* PageUp */ || g === 37 /* Left */) {
+        if (c > 0)
+          c--;
+        let p = o[c];
+        if (v(r), p)
+          l(p), b(p.parentElement || p);
+      } else if (g === 34 /* PageDown */ || g === 39 /* Right */) {
+        if (c < o.length - 1)
+          c++;
+        let p = o[c];
+        if (v(r), p)
+          l(p), b(p.parentElement || p);
       }
-      const key = event.keyCode || event.which;
-      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
-        if (i > 0) {
-          i--;
-        }
-        const a = imgs[i];
-        _uf_done(event);
-        if (a) {
-          updateDivPageTo(a);
-          scrollToElement(a.parentElement || a);
-        }
-      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
-        if (i < imgs.length - 1) {
-          i++;
-        }
-        const a = imgs[i];
-        _uf_done(event);
-        if (a) {
-          updateDivPageTo(a);
-          scrollToElement(a.parentElement || a);
-        }
-      }
-    });
-    window.dispatchEvent(new Event("resize"));
+    }), window.dispatchEvent(new Event("resize"));
   }
-  function mainViewportContent() {
-    applyStyles(document.body, comic_style.bg_dark, comic_style.bg_dark_text);
-    const divPage = document.createElement("div");
-    applyStyles(divPage, comic_style.page, comic_style.bg_dark, comic_style.bg_dark_border, comic_style.bg_dark_text);
-    document.body.appendChild(divPage);
-    function updatePosition(img2) {
-      const rect = img2.getBoundingClientRect();
-      let visX = rect.left;
-      let visY = rect.top;
-      let visW = rect.width;
-      let visH = rect.height;
-      if (img2.naturalWidth && img2.naturalHeight) {
-        const style = window.getComputedStyle(img2);
-        if (style.objectFit === "contain") {
-          const imgAR = img2.naturalWidth / img2.naturalHeight;
-          const boxAR = rect.width / rect.height;
-          if (imgAR > boxAR) {
-            visH = rect.width / imgAR;
-            visY = rect.top + (rect.height - visH) / 2;
-          } else {
-            visW = rect.height * imgAR;
-            visX = rect.left + (rect.width - visW) / 2;
-          }
+  function X() {
+    w(document.body, h.bg_dark, h.bg_dark_text);
+    let t = document.createElement("div");
+    w(t, h.page, h.bg_dark, h.bg_dark_border, h.bg_dark_text), document.body.appendChild(t);
+    function i(r) {
+      let o = r.getBoundingClientRect(), c = o.left, g = o.top, p = o.width, H = o.height;
+      if (r.naturalWidth && r.naturalHeight) {
+        if (window.getComputedStyle(r).objectFit === "contain") {
+          let k = r.naturalWidth / r.naturalHeight, D = o.width / o.height;
+          if (k > D)
+            H = o.width / k, g = o.top + (o.height - H) / 2;
+          else
+            p = o.height * k, c = o.left + (o.width - p) / 2;
         }
       }
-      divPage.style.top = `${window.scrollY + visY + 50}px`;
-      divPage.style.left = `${window.scrollX + visX - divPage.offsetWidth}px`;
+      t.style.top = `${window.scrollY + g + 50}px`, t.style.left = `${window.scrollX + c - t.offsetWidth}px`;
     }
-    function updateText() {
-      const counter = document.querySelector("#page-counter");
-      const text = counter?.textContent?.trim() || "";
-      if (text) {
-        divPage.textContent = text;
-      }
+    function n() {
+      let o = document.querySelector("#page-counter")?.textContent?.trim() || "";
+      if (o)
+        t.textContent = o;
     }
-    const throttledUpdateText = throttle(300, updateText);
-    function updatePage(img2) {
-      updateText();
-      updatePosition(img2);
-      scrollToElement(img2);
+    let e = I(300, n);
+    function a(r) {
+      n(), i(r), b(r);
     }
-    let rafId = 0;
-    function scheduleUpdatePosition(img2) {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => updatePosition(img2));
+    let s = 0;
+    function l(r) {
+      cancelAnimationFrame(s), s = requestAnimationFrame(() => i(r));
     }
-    function initImg(img2) {
-      img2.addEventListener("load", () => {
-        Promise.resolve(img2.decode()).then(() => scheduleUpdatePosition(img2)).catch(() => scheduleUpdatePosition(img2));
-      });
-      updatePage(img2);
-      const counter = document.querySelector("#page-counter");
-      if (counter) {
-        let lastText = counter.textContent?.trim() || "";
+    function d(r) {
+      r.addEventListener("load", () => {
+        Promise.resolve(r.decode()).then(() => l(r)).catch(() => l(r));
+      }), a(r);
+      let o = document.querySelector("#page-counter");
+      if (o) {
+        let c = o.textContent?.trim() || "";
         new MutationObserver(() => {
-          const newText = counter.textContent?.trim() || "";
-          if (newText && newText !== lastText) {
-            lastText = newText;
-            throttledUpdateText();
-          }
-        }).observe(counter, {
-          childList: true,
-          subtree: true,
-          characterData: true
+          let g = o.textContent?.trim() || "";
+          if (g && g !== c)
+            c = g, e();
+        }).observe(o, {
+          childList: !0,
+          subtree: !0,
+          characterData: !0
         });
       }
     }
-    function findImg() {
+    function f() {
       return document.querySelector("#viewport #content img");
     }
-    const img = findImg();
-    if (img) {
-      initImg(img);
-    } else {
-      const observer = new MutationObserver(() => {
-        const img2 = findImg();
-        if (img2) {
-          observer.disconnect();
-          initImg(img2);
-        }
-      });
-      const content = document.querySelector("#viewport #content");
-      if (content) {
-        observer.observe(content, {
-          childList: true,
-          subtree: true
+    let u = f();
+    if (u)
+      d(u);
+    else {
+      let r = new MutationObserver(() => {
+        let c = f();
+        if (c)
+          r.disconnect(), d(c);
+      }), o = document.querySelector("#viewport #content");
+      if (o)
+        r.observe(o, {
+          childList: !0,
+          subtree: !0
         });
-      }
     }
-    window.addEventListener("keydown", (event) => {
-      const key = event.keyCode || event.which;
-      const reader = lazyUnsafeWindow.reader;
-      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
-        _uf_done(event);
-        if (reader?.clickLeft) {
-          reader.clickLeft();
-          throttledUpdateText();
-        }
-      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
-        _uf_done(event);
-        if (reader?.clickRight) {
-          reader.clickRight();
-          throttledUpdateText();
-        }
+    window.addEventListener("keydown", (r) => {
+      let o = r.keyCode || r.which, c = L.reader;
+      if (o === 33 /* PageUp */ || o === 37 /* Left */) {
+        if (v(r), c?.clickLeft)
+          c.clickLeft(), e();
+      } else if (o === 34 /* PageDown */ || o === 39 /* Right */) {
+        if (v(r), c?.clickRight)
+          c.clickRight(), e();
       }
     });
   }
-  function mainIndex() {
-    const stopClick = (event) => {
-      event.stopImmediatePropagation();
+  function Y() {
+    let t = (n) => {
+      n.stopImmediatePropagation();
     };
-    window.addEventListener("click", stopClick);
-    const path = window.location.pathname;
-    if (path.match(/photos-index(?:-page-\d+)?-aid-(\d+)/)) {
-      const firstItem = document.querySelector(".gallary_wrap .gallary_item");
-      if (firstItem) {
-        const nameEl = firstItem.querySelector(".info .title .name");
-        const num = nameEl ? parseInt(nameEl.textContent || "", 10) : NaN;
-        firstItem.querySelectorAll("a").forEach((a) => {
-          a.href = path.replace(/photos-index(?:-page-\d+)?-aid-/, "photos-slide-aid-").concat(isNaN(num) ? "" : "?page=" + num);
+    window.addEventListener("click", t);
+    let i = window.location.pathname;
+    if (i.match(/photos-index(?:-page-\d+)?-aid-(\d+)/)) {
+      let n = document.querySelector(".gallary_wrap .gallary_item");
+      if (n) {
+        let e = n.querySelector(".info .title .name"), a = e ? parseInt(e.textContent || "", 10) : NaN;
+        n.querySelectorAll("a").forEach((s) => {
+          s.href = i.replace(/photos-index(?:-page-\d+)?-aid-/, "photos-slide-aid-").concat(isNaN(a) ? "" : "?page=" + a);
         });
       }
     }
-    if (path.match(/albums|/)) {
-      lzyLoad();
-    }
-    scrollToElement(document.querySelector(".gallary_wrap"));
-    window.addEventListener("load", debounce(500, () => {
-      adblock();
-      lzyLoad();
-    }));
-    window.addEventListener("keydown", (event) => {
-      const key = event.keyCode || event.which;
-      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
-        const a = document.querySelector(".paginator .prev a");
-        if (a) {
-          _uf_done(event);
-          a.click();
-        }
-      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
-        const a = document.querySelector(".paginator .next a");
-        if (a) {
-          _uf_done(event);
-          a.click();
-        }
+    if (i.match(/albums|/))
+      q();
+    b(document.querySelector(".gallary_wrap")), window.addEventListener("load", _(500, () => {
+      R(), q();
+    })), window.addEventListener("keydown", (n) => {
+      let e = n.keyCode || n.which;
+      if (e === 33 /* PageUp */ || e === 37 /* Left */) {
+        let a = document.querySelector(".paginator .prev a");
+        if (a)
+          v(n), a.click();
+      } else if (e === 34 /* PageDown */ || e === 39 /* Right */) {
+        let a = document.querySelector(".paginator .next a");
+        if (a)
+          v(n), a.click();
       }
-    });
-    window.dispatchEvent(new Event("load"));
+    }), window.dispatchEvent(new Event("load"));
   }
-  function initReaderSettings() {
-    if (!document.cookie.includes("wnacg_reader_settings=")) {
+  function G() {
+    if (!document.cookie.includes("wnacg_reader_settings="))
       document.cookie = `wnacg_reader_settings=${encodeURIComponent('{"mode":"single","vWidthIdx":1,"direction":"ltr","theme":"dark","anim":"slide","savedVerticalSpeed":180,"savedPageSpeed":10}')}; path=/; max-age=31536000`;
-    }
   }
-  function main() {
-    initReaderSettings();
-    document.querySelectorAll(".gallary_item a").forEach((a) => {
-      a.target = "_blank";
-    });
-    adblock();
-    if (document.querySelector("#photo_body")) {
-      mainPhotoBody();
-    } else if (document.querySelector("#img_list")) {
-      mainImgList();
-    } else if (document.querySelector("#viewport #content")) {
-      mainViewportContent();
-    } else {
-      mainIndex();
-    }
+  function O() {
+    if (G(), document.querySelectorAll(".gallary_item a").forEach((t) => {
+      t.target = "_blank";
+    }), R(), document.querySelector("#photo_body"))
+      J();
+    else if (document.querySelector("#img_list"))
+      V();
+    else if (document.querySelector("#viewport #content"))
+      X();
+    else
+      Y();
   }
 
   // src/wnacg_sc/index.ts
-  main();
+  O();
 })();
