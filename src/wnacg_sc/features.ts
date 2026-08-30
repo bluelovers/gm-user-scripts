@@ -13,6 +13,7 @@ import {
 import { lazyUnsafeWindow } from '../lib/env/window.js';
 import { _uf_disable_nocontextmenu } from '../lib/event/disable.js';
 import { EnumKeyCode } from '../lib/event/keycodes.js';
+import { initCookie } from '../lib/cookie.js';
 
 import { comic_style } from '../lib/style/comic-style.js';
 
@@ -651,10 +652,15 @@ function mainIndex(): void
  */
 function initReaderSettings(): void
 {
-	if (!document.cookie.includes('wnacg_reader_settings='))
-	{
-		document.cookie = `wnacg_reader_settings=${encodeURIComponent('{"mode":"single","vWidthIdx":1,"direction":"ltr","theme":"dark","anim":"slide","savedVerticalSpeed":180,"savedPageSpeed":10}')}; path=/; max-age=31536000`;
-	}
+	initCookie('wnacg_reader_settings', {
+		mode: 'single',
+		vWidthIdx: 1,
+		direction: 'ltr',
+		theme: 'dark',
+		anim: 'slide',
+		savedVerticalSpeed: 180,
+		savedPageSpeed: 10,
+	});
 }
 
 /**

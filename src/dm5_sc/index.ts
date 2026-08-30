@@ -12,9 +12,16 @@ import {
 	emitResize,
 	ensurePageIndicator,
 	handleKeydown,
+	initDm5Cookies,
 	minHeightView,
 	updateImageStyles,
 } from './features.js';
+
+// ========================================
+// 初始化 cookies
+// ========================================
+
+initDm5Cookies();
 
 // ========================================
 // 頁面路由：依據目前頁面類型決定執行哪段邏輯
