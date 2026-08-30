@@ -1,6 +1,6 @@
-import { applyStyles, toList } from './dom.js';
+import { applyStyles, toList } from '../dom/dom.js';
 import { removeEventListenerAll } from './event.js';
-import { resolveJQueryAll } from './env/jquery.js';
+import { resolveJQueryAll } from '../env/jquery.js';
 
 export interface IOptions
 {

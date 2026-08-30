@@ -1,11 +1,11 @@
-import { applyStyles } from '../lib/dom.js';
-import { debounce, _uf_done } from '../lib/event.js';
+import { applyStyles } from '../lib/dom/dom.js';
+import { debounce, _uf_done } from '../lib/event/event.js';
 import { lazyUnsafeWindow } from '../lib/env/window.js';
-import { _uf_disable_nocontextmenu } from '../lib/disable.js';
-import { getScrollbarSize } from '../lib/dom.js';
-import { EnumKeyCode } from '../lib/keycodes.js';
+import { _uf_disable_nocontextmenu } from '../lib/event/disable.js';
+import { getScrollbarSize } from '../lib/dom/dom.js';
+import { EnumKeyCode } from '../lib/event/keycodes.js';
 
-import { comic_style } from '../lib/comic-style.js';
+import { comic_style } from '../lib/style/comic-style.js';
 import { scrollSize } from './styles.js';
 import {
 	dm5,

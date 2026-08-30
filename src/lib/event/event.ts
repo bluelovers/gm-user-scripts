@@ -1,4 +1,4 @@
-import { toList } from './dom.js';
+import { toList } from '../dom/dom.js';
 
 // ============================================================================
 // Event Registry — 當 getEventListeners (Chrome DevTools) 不可用時的備用方案

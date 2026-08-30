@@ -4,17 +4,17 @@ import {
 	scrollToElement,
 	_uf_fixsize2,
 	GM_addStyle,
-} from '../lib/dom.js';
+} from '../lib/dom/dom.js';
 import {
 	debounce,
 	throttle,
 	_uf_done,
-} from '../lib/event.js';
+} from '../lib/event/event.js';
 import { lazyUnsafeWindow } from '../lib/env/window.js';
-import { _uf_disable_nocontextmenu } from '../lib/disable.js';
-import { EnumKeyCode } from '../lib/keycodes.js';
+import { _uf_disable_nocontextmenu } from '../lib/event/disable.js';
+import { EnumKeyCode } from '../lib/event/keycodes.js';
 
-import { comic_style } from '../lib/comic-style.js';
+import { comic_style } from '../lib/style/comic-style.js';
 
 /**
  * 去廣告 / 解除右鍵限制

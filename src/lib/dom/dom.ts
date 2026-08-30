@@ -1,3 +1,5 @@
+import { ITSValueOrArrayMaybeReadonly } from "ts-type";
+
 /**
  * 將任意元素 / 集合統一轉為陣列
  */
@@ -216,6 +218,39 @@ export function scrollToElement(element: any): void
 	{
 		target.scrollIntoView({ behavior: 'instant', block: 'start' });
 	}
+}
+
+/**
+ * 篩選指定選擇器內的有效連結，並設為新分頁開啟
+ *
+ * 過濾掉 `javascript:`、`#`、空字串的 href，
+ * 將符合条件的 `<a>` 元素 `target` 設為 `_blank`。
+ *
+ * @param selectors  CSS 選擇器字串（可用逗號分隔多組）
+ * @param root       查詢根節點，預設 `document`
+ * @returns 篩選後的連結元素陣列
+ */
+export function filterLinks(selectors: ITSValueOrArrayMaybeReadonly<string>, root: Element | Document = document): HTMLAnchorElement[]
+{
+	const links: HTMLAnchorElement[] = [];
+
+	if (typeof selectors !== 'string')
+	{
+		selectors = selectors.join(', ');
+	}
+
+	root.querySelectorAll(selectors).forEach((a) =>
+	{
+		const href = a.getAttribute('href');
+
+		if (href && !href.startsWith('javascript:') && !href.startsWith('#') && href !== '')
+		{
+			(a as HTMLAnchorElement).target = '_blank';
+			links.push(a as HTMLAnchorElement);
+		}
+	});
+
+	return links;
 }
 
 /**

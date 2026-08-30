@@ -8,10 +8,10 @@
  */
 declare module 'keycodes'
 {
-	function keycodes(input: import('ts-type').ITSTypeAndStringLiteral<import('./lib/keycodes.js').EnumKeyCodeName>): number;
+	function keycodes(input: import('ts-type').ITSTypeAndStringLiteral<import('./lib/event/keycodes.js').EnumKeyCodeName>): number;
 	function keycodes(input: number): string;
 
-	function code(input: import('ts-type').ITSTypeAndStringLiteral<import('./lib/keycodes.js').EnumKeyCodeName>): number;
+	function code(input: import('ts-type').ITSTypeAndStringLiteral<import('./lib/event/keycodes.js').EnumKeyCodeName>): number;
 
 	export default keycodes;
 }
