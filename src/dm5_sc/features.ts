@@ -16,6 +16,7 @@ export function initDm5Cookies(): void
 	initCookie('isLight', 'off');
 	initCookie('ad-r', '1');
 	initCookie('show-h-num', '3');
+	initCookie('isAdult', '1');
 }
 
 /**

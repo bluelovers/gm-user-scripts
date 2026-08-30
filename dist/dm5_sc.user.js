@@ -388,16 +388,16 @@
     document.cookie = parts.join("; ");
   }
   function initCookie(name, defaultValue, options) {
-    let existing = getCookie(name);
-    if (existing !== void 0)
-      return existing;
-    let value = typeof defaultValue === "string" ? defaultValue : JSON.stringify(defaultValue);
+    let existing = getCookie(name), resolved = typeof defaultValue === "function" ? defaultValue(existing) : existing !== void 0 ? existing : defaultValue;
+    if (resolved === void 0)
+      return existing ?? "";
+    let value = typeof resolved === "string" ? resolved : JSON.stringify(resolved);
     return setCookie(name, value, options), value;
   }
 
   // src/dm5_sc/features.ts
   function initDm5Cookies() {
-    initCookie("isLight", "off"), initCookie("ad-r", "1"), initCookie("show-h-num", "3");
+    initCookie("isLight", "off"), initCookie("ad-r", "1"), initCookie("show-h-num", "3"), initCookie("isAdult", "1");
   }
   function getImages() {
     return document.querySelectorAll("#cp_image2, #cp_image");

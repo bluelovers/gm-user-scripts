@@ -5,6 +5,8 @@
  * 可供各腳本共用，避免重覆實作。
  */
 
+import { IFnValueTransform, IValueOrFnValueTransform } from "./types/fn-types";
+
 export interface ICookieOptions
 {
 	/** cookie 路徑，預設 '/' */
@@ -87,27 +89,36 @@ export function setCookie(name: string, value: string, options?: ICookieOptions)
 /**
  * 初始化 cookie：若不存在則寫入預設值
  *
+ * - 若 `defaultValue` 為函式，會接收目前已有值（可能為 undefined）作為參數：
+ *   - 回傳 `undefined` → 不覆寫，直接回傳已有值
+ *   - 回傳其他值 → 以該值覆寫 cookie
+ * - 若 `defaultValue` 為字串或物件，僅在 cookie 不存在時寫入
+ *
  * @param name          cookie 名稱
- * @param defaultValue  預設值（字串或會被 JSON.stringify 的物件）
+ * @param defaultValue  預設值（字串、物件、或根據已有值決定新值的函式）
  * @param options       額外選項
  * @returns             最終的 cookie 值（已解析）
  */
 export function initCookie<T = string>(
 	name: string,
-	defaultValue: T,
+	defaultValue: IValueOrFnValueTransform<T>,
 	options?: ICookieOptions,
 ): string
 {
 	const existing = getCookie(name);
 
-	if (existing !== undefined)
+	const resolved = typeof defaultValue === 'function'
+		? (defaultValue as IFnValueTransform<T>)(existing as T)
+		: (existing !== undefined ? existing : defaultValue);
+
+	if (resolved === undefined)
 	{
-		return existing;
+		return existing!;
 	}
 
-	const value = typeof defaultValue === 'string'
-		? defaultValue
-		: JSON.stringify(defaultValue);
+	const value = typeof resolved === 'string'
+		? resolved
+		: JSON.stringify(resolved);
 
 	setCookie(name, value, options);
 
