@@ -17,10 +17,14 @@
     "forceConsistentCasingInFileNames": true,
     "allowJs": false,
     "noEmit": true,
-    "types": []
+    "types": [
+      "bun",
+      "node"
+    ]
   },
   "include": [
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "build.ts"
   ],
   "exclude": [
     "dist"

@@ -2,10 +2,10 @@
 // @name        DM5漫画阅读器
 // @namespace   http://tampermonkey.net/
 // @version     2026-01-10
-// @description DM5漫画阅读器，支持键盘导航、自动调整图片大小及显示当前页数。
 // @author      bluelovers
-// @match       https://www.dm5.com/*
+// @description DM5漫画阅读器，支持键盘导航、自动调整图片大小及显示当前页数。
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=dm5.com
+// @match       https://www.dm5.com/*
 // @grant       unsafeWindow
 // ==/UserScript==
 (() => {

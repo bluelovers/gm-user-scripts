@@ -11,15 +11,36 @@ importers:
       keycodes:
         specifier: ^1.0.0
         version: 1.0.0
+      sort-object-keys2:
+        specifier: ^3.0.8
+        version: 3.0.8
       ts-type:
         specifier: ^3.0.13
         version: 3.0.13(ts-toolbelt@9.6.0)
+      ts-type-object-entries:
+        specifier: ^1.0.10
+        version: 1.0.10
+      ts-type-predicates:
+        specifier: ^1.0.13
+        version: 1.0.13
     devDependencies:
+      '@types/bun':
+        specifier: ^1.4.0
+        version: 1.4.0
+      '@types/node':
+        specifier: ^26.4.0
+        version: 26.4.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
 
 packages:
+
+  '@lazy-array/util-unique@1.0.7':
+    resolution: {integrity: sha512-Qd3yR/Zpd+r7XvyTTjS11U2cNr5xLKttBlC2O2bMpugbxPK9vNE/Wo1zIQc59cIK9ksygCJB2PJZ2TrOjvS9Mw==}
+
+  '@types/bun@1.4.0':
+    resolution: {integrity: sha512-K+lZULY23vRgK/CfTjFIV+tyifaNdSMlPh9j+6mQ/cLfpOznLyAuzgV/JQysyECpkBQLVMSyvjlr2fBUSA9wFQ==}
 
   '@types/node@26.4.0':
     resolution: {integrity: sha512-faiGnoIrLH/V8cibOMEAZ8pMw6oXqSukl29ra4mN8GdaB2ZewzeaLj+INpV5N+Z1eKWzY+IzaIZH2EIR6YZRNQ==}
@@ -144,13 +165,25 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  bun-types@1.4.0:
+    resolution: {integrity: sha512-iIKw23BspnQQYd3prITOBxeUsxBHnwzX6YJfGMuNOZzeNcMmVqzIIVGRm1l69ogaPQmb4wB6BN8mA5bE9YuC5Q==}
+
   keycodes@1.0.0:
     resolution: {integrity: sha512-ukEttiO9Sjb/dj29GQw3/mVXyI3575QTtvetCJfBrVjytESKefRHCt7GUmruvFwWIUqvMD9p5uk7Y3y//4B+hw==}
     engines: {node: '>=4'}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
+  sort-object-keys2@3.0.8:
+    resolution: {integrity: sha512-48gnNhe7RvUc6PNFI3IHfAxoqWzSCqmOat2VlTYnvf6QZU7hmiOa4FTnDt9wmq9NiWtLSla+0P2r0LHC8N213A==}
+
   ts-toolbelt@9.6.0:
     resolution: {integrity: sha512-nsZd8ZeNUzukXPlJmTBwUAuABDe/9qtVDelJeT/qW0ow3ZS3BsQJtNkan1802aM9Uf68/Y8ljw86Hu0h5IUW3w==}
+
+  ts-type-object-entries@1.0.10:
+    resolution: {integrity: sha512-kBt1JerYvEMA8WuWFga7AQNNpacKZ+Uh9daaukQqsHNXzPXTuciSkxoiDM4X6ov7zKc8KF2+CLompLWfUF2l/w==}
+
+  ts-type-predicates@1.0.13:
+    resolution: {integrity: sha512-ll2f/4RCJEyP1b6XIdciZKi27h7RcHfBF0USvo1sBXzP9+3WsAX6E8blC+OkPRFQ20pySApjsfM8zMBvS2idfg==}
 
   ts-type@3.0.13:
     resolution: {integrity: sha512-8SVH7wqDH06PA44UyzwyR3S6NGlweQ/U87glgxpwgn5Kr/xHOm1iljfrlBWQrpyIDYdCbHUFmK3a5lTINTq7xg==}
@@ -172,6 +205,12 @@ packages:
     resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
 
 snapshots:
+
+  '@lazy-array/util-unique@1.0.7': {}
+
+  '@types/bun@1.4.0':
+    dependencies:
+      bun-types: 1.4.0
 
   '@types/node@26.4.0':
     dependencies:
@@ -237,9 +276,21 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
+  bun-types@1.4.0:
+    dependencies:
+      '@types/node': 26.4.0
+
   keycodes@1.0.0: {}
 
+  sort-object-keys2@3.0.8:
+    dependencies:
+      '@lazy-array/util-unique': 1.0.7
+
   ts-toolbelt@9.6.0: {}
+
+  ts-type-object-entries@1.0.10: {}
+
+  ts-type-predicates@1.0.13: {}
 
   ts-type@3.0.13(ts-toolbelt@9.6.0):
     dependencies:

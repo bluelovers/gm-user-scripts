@@ -9,6 +9,8 @@
  * 2. 匯出結構化物件（本檔採用）： export const metadata: UserscriptMeta = { ... };
  */
 
+import { ITSRequireAtLeastOne } from "ts-type";
+
 /** @run-at 可選值 */
 export enum EnumRunAt
 {
@@ -65,7 +67,7 @@ export enum EnumKnownGrant
  */
 export type IGrant = EnumKnownGrant | (string & {});
 
-export interface IUserscriptMeta
+interface I_UserscriptMeta
 {
 	// —— 基本資訊 ——
 	name?: string;
@@ -111,3 +113,6 @@ export interface IUserscriptMeta
 	// —— 逃生口：任意完整行（已是 `// @xxx ...` 形式），原樣輸出 ——
 	raw?: string[];
 }
+
+export type IUserscriptMeta = ITSRequireAtLeastOne<I_UserscriptMeta, 'include' | 'match'>;
+

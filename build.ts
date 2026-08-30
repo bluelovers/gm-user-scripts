@@ -2,11 +2,50 @@ import { readdir, mkdir, writeFile, watch } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname } from 'node:path';
+import { tsObjectEntries } from 'ts-type-object-entries';
+import { sortObjectKeys } from 'sort-object-keys2';
+import { IUserscriptMeta } from './src/meta-types';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname);
 const srcDir = join(root, 'src');
 const distDir = join(root, 'dist');
+
+/**
+ * metadata 標準輸出順序（未被列入的 key 由 sortObjectKeys 依字母續接在後）
+ */
+const META_KEY_ORDER: string[] = [
+	'name',
+	'namespace',
+	'version',
+	'author',
+	'description',
+	'homepage',
+	'homepageURL',
+	'website',
+	'source',
+	'icon',
+	'iconURL',
+	'icon64',
+	'icon64URL',
+	'updateURL',
+	'downloadURL',
+	'supportURL',
+	'include',
+	'match',
+	'exclude',
+	'excludeMatch',
+	'nomatch',
+	'connect',
+	'require',
+	'resource',
+	'grant',
+	'runAt',
+	'injectInto',
+	'noframes',
+	'unwrap',
+	'raw',
+];
 
 /**
  * 將 metadata 轉為 ==UserScript== 標頭字串
@@ -15,7 +54,7 @@ const distDir = join(root, 'dist');
  *   - 布林欄位（noframes/unwrap）：true 才輸出且不帶值
  *   - raw 陣列：視為已完成的完整行，直接原樣輸出
  */
-function renderMeta(meta: unknown): string
+function renderMeta(meta?: IUserscriptMeta | string): string
 {
 	if (typeof meta === 'string')
 	{
@@ -24,8 +63,20 @@ function renderMeta(meta: unknown): string
 
 	if (meta && typeof meta === 'object')
 	{
-		const obj = meta as Record<string, unknown>;
-		const entries = Object.entries(obj).filter(([k, v]) => k !== 'raw' && v != null);
+		const obj = meta as IUserscriptMeta;
+
+		// namespace / author 未設定時預設為 bluelovers
+		if (obj.namespace == null)
+		{
+			obj.namespace = 'bluelovers';
+		}
+
+		if (obj.author == null)
+		{
+			obj.author = 'bluelovers';
+		}
+
+		const entries = tsObjectEntries(sortObjectKeys(obj, META_KEY_ORDER) as any as Required<IUserscriptMeta>).filter(([k, v]) => k !== 'raw' && v != null);
 		const raw = (Array.isArray(obj.raw) ? obj.raw : []) as string[];
 
 		if (entries.length === 0 && raw.length === 0)
@@ -114,19 +165,49 @@ async function buildOne(name: string): Promise<boolean>
 
 	let meta = '';
 
+	const metaFile = join(dir, 'meta.ts');
+
+	let mod: typeof import('./src/dm5_sc/meta.ts');
 	try
 	{
-		const mod = await import(pathToFileURL(join(dir, 'meta.ts')).href);
-
-		// 優先採用結構化物件 metadata，其次為字串 meta（現有實作）
-		const raw: unknown = mod.metadata ?? mod.meta;
-
-		meta = renderMeta(raw);
+		mod = await import(pathToFileURL(metaFile).href) as typeof import('./src/dm5_sc/meta.ts');
 	}
 	catch
 	{
-		// 沒有 meta.ts 也允許（輸出不含 userscript 標頭）
+		console.error(`[${name}] 缺少必要的 meta.ts：${metaFile}`);
+		return false;
 	}
+
+	// 優先採用結構化物件 metadata，其次為字串 meta（現有實作）
+	const raw: IUserscriptMeta | string | undefined = mod.metadata ?? (mod as any).meta;
+
+	if (raw == null)
+	{
+		console.error(`[${name}] meta.ts 必須匯出 \`metadata\` 或 \`meta\``);
+		return false;
+	}
+
+	// name 未設定時預設為資料夾名稱
+	if (raw && typeof raw === 'object' && (raw as IUserscriptMeta).name == null)
+	{
+		(raw as IUserscriptMeta).name = name;
+	}
+
+	// include / match 必須至少存在其一
+	if (raw && typeof raw === 'object')
+	{
+		const o = raw as IUserscriptMeta;
+		const hasInclude = Array.isArray(o.include) && o.include.length > 0;
+		const hasMatch = Array.isArray(o.match) && o.match.length > 0;
+
+		if (!hasInclude && !hasMatch)
+		{
+			console.error(`[${name}] metadata 必須包含 include 或 match（至少其一）`);
+			return false;
+		}
+	}
+
+	meta = renderMeta(raw);
 
 	const result = await Bun.build({
 		entrypoints: [entry],
