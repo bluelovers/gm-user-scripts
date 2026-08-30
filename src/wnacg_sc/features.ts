@@ -466,10 +466,23 @@ function mainIndex(): void
 }
 
 /**
+ * 若 cookies 內沒有 wnacg_reader_settings 則自動定義預設值
+ */
+function initReaderSettings(): void
+{
+	if (!document.cookie.includes('wnacg_reader_settings='))
+	{
+		document.cookie = `wnacg_reader_settings=${encodeURIComponent('{"mode":"single","vWidthIdx":1,"direction":"ltr","theme":"dark","anim":"slide","savedVerticalSpeed":180,"savedPageSpeed":10}')}; path=/; max-age=31536000`;
+	}
+}
+
+/**
  * 腳本入口
  */
 export function main(): void
 {
+	initReaderSettings();
+
 	// 讓清單連結在新分頁開啟
 	document.querySelectorAll('.gallary_item a').forEach((a) =>
 	{
