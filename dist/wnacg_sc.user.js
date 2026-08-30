@@ -14,12 +14,12 @@
 // ==/UserScript==
 (() => {
   // src/lib/dom.ts
-  function x(t) {
+  function m(t) {
     if (t instanceof NodeList || Array.isArray(t))
       return Array.from(t);
     return [t];
   }
-  function m(t) {
+  function x(t) {
     if (!t || !(t instanceof HTMLElement))
       return !1;
     if (t.offsetParent === null && t.style.position !== "fixed") {
@@ -54,7 +54,7 @@
   function w(t, ...i) {
     if (!t || !i?.length)
       return t;
-    return x(t).forEach((n) => {
+    return m(t).forEach((n) => {
       if (n.style)
         i.forEach((e) => {
           if (!e)
@@ -72,9 +72,9 @@
   function b(t) {
     if (!t)
       return;
-    let i = x(t), n = null;
+    let i = m(t), n = null;
     for (let e of i)
-      if (m(e)) {
+      if (x(e)) {
         n = e;
         break;
       }
@@ -101,7 +101,7 @@
         e = { width: "auto", height: "auto" };
       e.width = e.width || 0, e.height = e.height || 0;
     }
-    return x(t).forEach((s) => {
+    return m(t).forEach((s) => {
       if (!(s instanceof HTMLElement))
         return;
       let l = s, d = a === !0 ? s : a instanceof HTMLElement ? a : window, f = l.naturalWidth || l.width, u = l.naturalHeight || l.height, r, o;
@@ -135,7 +135,7 @@
 
   // src/lib/event.ts
   var y = /* @__PURE__ */ new WeakMap;
-  function Q(t, i) {
+  function D(t, i) {
     let n = y.get(t);
     if (!n)
       n = /* @__PURE__ */ new Map, y.set(t, n);
@@ -155,15 +155,15 @@
     }
     return y.get(t)?.get(i) ?? [];
   }
-  function F(t) {
+  function Q(t) {
     if (t.__eventRegistryPatched)
       return;
     let i = t.addEventListener.bind(t);
     t.addEventListener = function(n, e, a) {
-      i(n, e, a), Q(this, n).push({ listener: e, options: a });
+      i(n, e, a), D(this, n).push({ listener: e, options: a });
     }, t.__eventRegistryPatched = !0;
   }
-  function E(t) {
+  function F(t) {
     if (t.__eventRegistryRemovePatched)
       return;
     let i = t.removeEventListener.bind(t);
@@ -178,9 +178,9 @@
     }, t.__eventRegistryRemovePatched = !0;
   }
   function B(t) {
-    F(t), E(t);
+    Q(t), F(t);
   }
-  function _(t, i) {
+  function k(t, i) {
     let n;
     return function(...e) {
       clearTimeout(n), n = setTimeout(() => i.apply(this, e), t);
@@ -199,7 +199,7 @@
       t.preventDefault();
   }
   function M(t, i, ...n) {
-    x(t).forEach((e) => {
+    m(t).forEach((e) => {
       B(e), [...j(e, i)].forEach(({ listener: d, options: f }) => {
         try {
           e.removeEventListener(i, d, f ?? n[0]);
@@ -416,7 +416,7 @@
     let e = window.location.search.match(/page=(\d+)/);
     if (e) {
       let r = parseInt(e[1], 10);
-      window.addEventListener("load", _(1000, () => {
+      window.addEventListener("load", k(1000, () => {
         let c = n()[r - 1];
         b(c?.parentElement || c);
       }));
@@ -453,7 +453,7 @@
       }), f();
     }
     function f() {
-      let r = n(), o = r.filter(m), c = o[o.length - 1] || r[0];
+      let r = n(), o = r.filter(x), c = o[o.length - 1] || r[0];
       if (!c)
         return;
       a.textContent = `${parseInt(c.dataset.index || "0") + 1}/${r.length}`, a.style.left = `${window.scrollX + c.getBoundingClientRect().left - a.offsetWidth}px`;
@@ -471,13 +471,13 @@
           o.parentElement.style.height = `${window.innerHeight}px`;
         s(o);
       });
-    }), window.addEventListener("resize", _(100, () => {
-      let r = n(), o = r.filter(m), c = o[o.length - 1] || r[0];
+    }), window.addEventListener("resize", k(100, () => {
+      let r = n(), o = r.filter(x), c = o[o.length - 1] || r[0];
       f(), b(c?.parentElement || c);
-    })), window.addEventListener("scroll", _(1000, () => {
+    })), window.addEventListener("scroll", k(1000, () => {
       window.dispatchEvent(new Event("resize"));
     })), window.addEventListener("keydown", (r) => {
-      let o = n(), c = o.findIndex((p) => m(p));
+      let o = n(), c = o.findIndex((p) => x(p));
       if (c < 0)
         c = 0;
       let g = r.keyCode || r.which;
@@ -504,11 +504,11 @@
       let o = r.getBoundingClientRect(), c = o.left, g = o.top, p = o.width, H = o.height;
       if (r.naturalWidth && r.naturalHeight) {
         if (window.getComputedStyle(r).objectFit === "contain") {
-          let k = r.naturalWidth / r.naturalHeight, D = o.width / o.height;
-          if (k > D)
-            H = o.width / k, g = o.top + (o.height - H) / 2;
+          let _ = r.naturalWidth / r.naturalHeight, E = o.width / o.height;
+          if (_ > E)
+            H = o.width / _, g = o.top + (o.height - H) / 2;
           else
-            p = o.height * k, c = o.left + (o.width - p) / 2;
+            p = o.height * _, c = o.left + (o.width - p) / 2;
         }
       }
       t.style.top = `${window.scrollY + g + 50}px`, t.style.left = `${window.scrollX + c - t.offsetWidth}px`;
@@ -590,7 +590,7 @@
     }
     if (i.match(/albums|/))
       q();
-    b(document.querySelector(".gallary_wrap")), window.addEventListener("load", _(500, () => {
+    b(document.querySelector(".gallary_wrap")), window.addEventListener("load", k(500, () => {
       R(), q();
     })), window.addEventListener("keydown", (n) => {
       let e = n.keyCode || n.which;
