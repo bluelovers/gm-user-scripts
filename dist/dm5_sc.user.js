@@ -9,123 +9,6 @@
 // @grant       unsafeWindow
 // ==/UserScript==
 (() => {
-  var __create = Object.create;
-  var __getProtoOf = Object.getPrototypeOf;
-  var __defProp = Object.defineProperty;
-  var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __hasOwnProp = Object.prototype.hasOwnProperty;
-  function __accessProp(key) {
-    return this[key];
-  }
-  var __toESMCache_node;
-  var __toESMCache_esm;
-  var __toESM = (mod, isNodeMode, target) => {
-    var canCache = mod != null && typeof mod === "object";
-    if (canCache) {
-      var cache = isNodeMode ? __toESMCache_node ??= new WeakMap : __toESMCache_esm ??= new WeakMap;
-      var cached = cache.get(mod);
-      if (cached)
-        return cached;
-    }
-    target = mod != null ? __create(__getProtoOf(mod)) : {};
-    const to = isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
-    if (mod && typeof mod === "object" || typeof mod === "function") {
-      for (let key of __getOwnPropNames(mod))
-        if (!__hasOwnProp.call(to, key))
-          __defProp(to, key, {
-            get: __accessProp.bind(mod, key),
-            enumerable: true
-          });
-    }
-    if (canCache)
-      cache.set(mod, to);
-    return to;
-  };
-  var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
-
-  // node_modules/.pnpm/keycodes@1.0.0/node_modules/keycodes/dist/index.js
-  var require_dist = __commonJS(function(exports, module) {
-    Object.defineProperty(exports, "__esModule", {
-      value: true
-    });
-    exports.default = keycodes;
-    var keys = {
-      ctrl: 17,
-      control: 17,
-      alt: 18,
-      option: 18,
-      shift: 16,
-      windows: 91,
-      command: 91,
-      esc: 27,
-      escape: 27,
-      "`": 192,
-      "-": 189,
-      "=": 187,
-      backspace: 8,
-      tab: 9,
-      "\\": 220,
-      "[": 219,
-      "]": 221,
-      ";": 186,
-      "'": 222,
-      enter: 13,
-      return: 13,
-      ",": 188,
-      ".": 190,
-      "/": 191,
-      space: 32,
-      pause: 19,
-      break: 19,
-      insert: 45,
-      delete: 46,
-      home: 36,
-      end: 35,
-      pageup: 33,
-      pagedown: 34,
-      left: 37,
-      up: 38,
-      right: 39,
-      down: 40,
-      capslock: 20,
-      numlock: 144,
-      scrolllock: 145
-    };
-    for (f = 1;f < 20; f++) {
-      keys["f" + f] = 111 + f;
-    }
-    var f;
-    function keycodes(input) {
-      if (typeof input === "string") {
-        return code(input);
-      }
-      if (typeof input === "number") {
-        return key(input);
-      }
-    }
-    function code(input) {
-      var code2 = keys[input.toLowerCase()];
-      if (code2 !== undefined) {
-        return code2;
-      }
-      if (input.length === 1) {
-        return input.toUpperCase().charCodeAt(0);
-      }
-      return;
-    }
-    function key(input) {
-      for (var k in keys) {
-        if (keys.hasOwnProperty(k)) {
-          if (keys[k] === input) {
-            return k;
-          }
-        }
-      }
-      return String.fromCharCode(input).toLowerCase();
-    }
-    module.exports = exports["default"];
-  });
-
   // src/lib/dom.ts
   function toList(element) {
     if (element instanceof NodeList || Array.isArray(element)) {
@@ -446,9 +329,6 @@
     }
   }
 
-  // src/dm5_sc/index.ts
-  var import_keycodes2 = __toESM(require_dist(), 1);
-
   // src/lib/comic-style.ts
   var comic_style = {
     page: {
@@ -494,7 +374,6 @@
   };
 
   // src/dm5_sc/features.ts
-  var import_keycodes = __toESM(require_dist(), 1);
   function getImages() {
     return document.querySelectorAll("#cp_image2, #cp_image");
   }
@@ -563,7 +442,7 @@
     const key = event.keyCode || event.which;
     let handled = false;
     console.log("handleKeydown", key, typeof lazyUnsafeWindow !== "undefined");
-    if (key === import_keycodes.default("pageup") || key === import_keycodes.default("left")) {
+    if (key === 33 /* PageUp */ || key === 37 /* Left */) {
       if (lazyUnsafeWindow.ShowPre) {
         _uf_done(event);
         lazyUnsafeWindow.ShowPre();
@@ -576,7 +455,7 @@
           handled = true;
         }
       }
-    } else if (key === import_keycodes.default("pagedown") || key === import_keycodes.default("right")) {
+    } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
       const lastWin = document.querySelector("#last-win");
       const viewBtnNext = isVisible(lastWin) ? lastWin.querySelector("a.view-btn-next") : null;
       if (!viewBtnNext && lazyUnsafeWindow.ShowNext) {
@@ -603,8 +482,8 @@
     _uf_done(event);
     const keydownEvent = new KeyboardEvent("keydown", {
       key: "PageDown",
-      keyCode: import_keycodes.default("pagedown"),
-      which: import_keycodes.default("pagedown"),
+      keyCode: 34 /* PageDown */,
+      which: 34 /* PageDown */,
       bubbles: true,
       cancelable: true
     });
@@ -819,8 +698,8 @@
       const key = event.keyCode || event.which;
       let _a = null;
       switch (key) {
-        case import_keycodes2.default("pageup"):
-        case import_keycodes2.default("left"):
+        case 33 /* PageUp */:
+        case 37 /* Left */:
           let el = document.querySelector("#search_fy a + .current");
           if (el) {
             let prevA = el.previousElementSibling;
@@ -845,8 +724,8 @@
             _a.click();
           }
           break;
-        case import_keycodes2.default("pagedown"):
-        case import_keycodes2.default("right"):
+        case 34 /* PageDown */:
+        case 39 /* Right */:
           _a = document.querySelector("#search_fy .current + a, .page-pagination li:has(a.active) + li a");
           if (_a) {
             _uf_done(event);

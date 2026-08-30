@@ -13,123 +13,6 @@
 // @grant       unsafeWindow
 // ==/UserScript==
 (() => {
-  var __create = Object.create;
-  var __getProtoOf = Object.getPrototypeOf;
-  var __defProp = Object.defineProperty;
-  var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __hasOwnProp = Object.prototype.hasOwnProperty;
-  function __accessProp(key) {
-    return this[key];
-  }
-  var __toESMCache_node;
-  var __toESMCache_esm;
-  var __toESM = (mod, isNodeMode, target) => {
-    var canCache = mod != null && typeof mod === "object";
-    if (canCache) {
-      var cache = isNodeMode ? __toESMCache_node ??= new WeakMap : __toESMCache_esm ??= new WeakMap;
-      var cached = cache.get(mod);
-      if (cached)
-        return cached;
-    }
-    target = mod != null ? __create(__getProtoOf(mod)) : {};
-    const to = isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
-    if (mod && typeof mod === "object" || typeof mod === "function") {
-      for (let key of __getOwnPropNames(mod))
-        if (!__hasOwnProp.call(to, key))
-          __defProp(to, key, {
-            get: __accessProp.bind(mod, key),
-            enumerable: true
-          });
-    }
-    if (canCache)
-      cache.set(mod, to);
-    return to;
-  };
-  var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
-
-  // node_modules/.pnpm/keycodes@1.0.0/node_modules/keycodes/dist/index.js
-  var require_dist = __commonJS(function(exports, module) {
-    Object.defineProperty(exports, "__esModule", {
-      value: true
-    });
-    exports.default = keycodes;
-    var keys = {
-      ctrl: 17,
-      control: 17,
-      alt: 18,
-      option: 18,
-      shift: 16,
-      windows: 91,
-      command: 91,
-      esc: 27,
-      escape: 27,
-      "`": 192,
-      "-": 189,
-      "=": 187,
-      backspace: 8,
-      tab: 9,
-      "\\": 220,
-      "[": 219,
-      "]": 221,
-      ";": 186,
-      "'": 222,
-      enter: 13,
-      return: 13,
-      ",": 188,
-      ".": 190,
-      "/": 191,
-      space: 32,
-      pause: 19,
-      break: 19,
-      insert: 45,
-      delete: 46,
-      home: 36,
-      end: 35,
-      pageup: 33,
-      pagedown: 34,
-      left: 37,
-      up: 38,
-      right: 39,
-      down: 40,
-      capslock: 20,
-      numlock: 144,
-      scrolllock: 145
-    };
-    for (f = 1;f < 20; f++) {
-      keys["f" + f] = 111 + f;
-    }
-    var f;
-    function keycodes(input) {
-      if (typeof input === "string") {
-        return code(input);
-      }
-      if (typeof input === "number") {
-        return key(input);
-      }
-    }
-    function code(input) {
-      var code2 = keys[input.toLowerCase()];
-      if (code2 !== undefined) {
-        return code2;
-      }
-      if (input.length === 1) {
-        return input.toUpperCase().charCodeAt(0);
-      }
-      return;
-    }
-    function key(input) {
-      for (var k in keys) {
-        if (keys.hasOwnProperty(k)) {
-          if (keys[k] === input) {
-            return k;
-          }
-        }
-      }
-      return String.fromCharCode(input).toLowerCase();
-    }
-    module.exports = exports["default"];
-  });
-
   // src/lib/dom.ts
   function toList(element) {
     if (element instanceof NodeList || Array.isArray(element)) {
@@ -418,9 +301,6 @@
     }
   }
 
-  // src/wnacg_sc/features.ts
-  var import_keycodes = __toESM(require_dist(), 1);
-
   // src/lib/comic-style.ts
   var comic_style = {
     page: {
@@ -526,14 +406,14 @@
     window.addEventListener("resize", updatePage);
     window.addEventListener("keydown", (event) => {
       const key = event.keyCode || event.which;
-      if (key === import_keycodes.default("pageup") || key === import_keycodes.default("left")) {
+      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
         const btns = document.querySelectorAll(".newpage a.btntuzao");
         const a = btns[0];
         _uf_done(event);
         if (a) {
           a.click();
         }
-      } else if (key === import_keycodes.default("pagedown") || key === import_keycodes.default("right")) {
+      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
         const btns = document.querySelectorAll(".newpage a.btntuzao");
         const a = btns[btns.length - 1];
         _uf_done(event);
@@ -652,7 +532,7 @@
         i = 0;
       }
       const key = event.keyCode || event.which;
-      if (key === import_keycodes.default("pageup") || key === import_keycodes.default("left")) {
+      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
         if (i > 0) {
           i--;
         }
@@ -662,7 +542,7 @@
           updateDivPageTo(a);
           scrollToElement(a.parentElement || a);
         }
-      } else if (key === import_keycodes.default("pagedown") || key === import_keycodes.default("right")) {
+      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
         if (i < imgs.length - 1) {
           i++;
         }
@@ -675,6 +555,116 @@
       }
     });
     window.dispatchEvent(new Event("resize"));
+  }
+  function mainViewportContent() {
+    applyStyles(document.body, comic_style.bg_dark, comic_style.bg_dark_text);
+    const divPage = document.createElement("div");
+    applyStyles(divPage, comic_style.page, comic_style.bg_dark, comic_style.bg_dark_border, comic_style.bg_dark_text);
+    document.body.appendChild(divPage);
+    function updatePosition(img2) {
+      const rect = img2.getBoundingClientRect();
+      let visX = rect.left;
+      let visY = rect.top;
+      let visW = rect.width;
+      let visH = rect.height;
+      if (img2.naturalWidth && img2.naturalHeight) {
+        const style = window.getComputedStyle(img2);
+        if (style.objectFit === "contain") {
+          const imgAR = img2.naturalWidth / img2.naturalHeight;
+          const boxAR = rect.width / rect.height;
+          if (imgAR > boxAR) {
+            visH = rect.width / imgAR;
+            visY = rect.top + (rect.height - visH) / 2;
+          } else {
+            visW = rect.height * imgAR;
+            visX = rect.left + (rect.width - visW) / 2;
+          }
+        }
+      }
+      divPage.style.top = `${window.scrollY + visY + 50}px`;
+      divPage.style.left = `${window.scrollX + visX - divPage.offsetWidth}px`;
+    }
+    function updateText() {
+      const counter = document.querySelector("#page-counter");
+      const text = counter?.textContent?.trim() || "";
+      if (text) {
+        divPage.textContent = text;
+      }
+    }
+    function updatePage(img2) {
+      updateText();
+      updatePosition(img2);
+      scrollToElement(img2);
+    }
+    let rafId = 0;
+    function scheduleUpdatePosition(img2) {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => updatePosition(img2));
+    }
+    function initImg(img2) {
+      img2.addEventListener("load", () => {
+        Promise.resolve(img2.decode()).then(() => scheduleUpdatePosition(img2)).catch(() => scheduleUpdatePosition(img2));
+      });
+      updatePage(img2);
+      const counter = document.querySelector("#page-counter");
+      if (counter) {
+        let lastText = counter.textContent?.trim() || "";
+        new MutationObserver(() => {
+          const newText = counter.textContent?.trim() || "";
+          if (newText && newText !== lastText) {
+            lastText = newText;
+            updateText();
+          }
+        }).observe(counter, {
+          childList: true,
+          subtree: true,
+          characterData: true
+        });
+      }
+    }
+    function findImg() {
+      return document.querySelector("#viewport #content img");
+    }
+    const img = findImg();
+    if (img) {
+      initImg(img);
+    } else {
+      const observer = new MutationObserver(() => {
+        const img2 = findImg();
+        if (img2) {
+          observer.disconnect();
+          initImg(img2);
+        }
+      });
+      const content = document.querySelector("#viewport #content");
+      if (content) {
+        observer.observe(content, {
+          childList: true,
+          subtree: true
+        });
+      }
+    }
+    window.addEventListener("keydown", (event) => {
+      const key = event.keyCode || event.which;
+      const reader = lazyUnsafeWindow.reader;
+      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
+        _uf_done(event);
+        if (reader?.clickLeft) {
+          reader.clickLeft();
+          setTimeout(() => {
+            updateText();
+          }, 500);
+        }
+      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
+        _uf_done(event);
+        if (reader?.clickRight) {
+          reader.clickRight();
+          setTimeout(() => {
+            updateText();
+          }, 500);
+        }
+      }
+    });
   }
   function mainIndex() {
     const stopClick = (event) => {
@@ -702,13 +692,13 @@
     }));
     window.addEventListener("keydown", (event) => {
       const key = event.keyCode || event.which;
-      if (key === import_keycodes.default("pageup") || key === import_keycodes.default("left")) {
+      if (key === 33 /* PageUp */ || key === 37 /* Left */) {
         const a = document.querySelector(".paginator .prev a");
         if (a) {
           _uf_done(event);
           a.click();
         }
-      } else if (key === import_keycodes.default("pagedown") || key === import_keycodes.default("right")) {
+      } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
         const a = document.querySelector(".paginator .next a");
         if (a) {
           _uf_done(event);
@@ -718,7 +708,13 @@
     });
     window.dispatchEvent(new Event("load"));
   }
+  function initReaderSettings() {
+    if (!document.cookie.includes("wnacg_reader_settings=")) {
+      document.cookie = `wnacg_reader_settings=${encodeURIComponent('{"mode":"single","vWidthIdx":1,"direction":"ltr","theme":"dark","anim":"slide","savedVerticalSpeed":180,"savedPageSpeed":10}')}; path=/; max-age=31536000`;
+    }
+  }
   function main() {
+    initReaderSettings();
     document.querySelectorAll(".gallary_item a").forEach((a) => {
       a.target = "_blank";
     });
@@ -727,6 +723,8 @@
       mainPhotoBody();
     } else if (document.querySelector("#img_list")) {
       mainImgList();
+    } else if (document.querySelector("#viewport #content")) {
+      mainViewportContent();
     } else {
       mainIndex();
     }
