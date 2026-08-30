@@ -22,6 +22,11 @@
 - **絕對禁止**任何形式的 re-export 與 barrel 匯出（不得建立 `index.ts` 轉匯出或任何匯總檔）。
 - 所有模組必須直接 `import` 其來源路徑，不得透過 `index.ts` 或其他 barrel 檔案間接引用。
 
+## 建置
+
+- 執行 `build` 時**不需要**額外執行 `test:tsc`，兩者為獨立操作。
+- 編譯一律使用 `pnpm run build`，禁止自行拼接指令（如 `bun run build.ts`）。
+
 ## 建立新腳本
 
 - 新增使用者腳本的目錄結構、命名規則、以及 `meta.ts` / `index.ts` 的寫法與約束，詳見 [docs/creating-a-script.md](docs/creating-a-script.md)。

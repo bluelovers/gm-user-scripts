@@ -407,23 +407,97 @@ function mainViewportContent(): void
 	);
 	document.body.appendChild(divPage);
 
+	function updatePosition(img: HTMLImageElement): void
+	{
+		const rect = img.getBoundingClientRect();
+
+		let visX = rect.left;
+		let visY = rect.top;
+		let visW = rect.width;
+		let visH = rect.height;
+
+		if (img.naturalWidth && img.naturalHeight)
+		{
+			const style = window.getComputedStyle(img);
+
+			if (style.objectFit === 'contain')
+			{
+				const imgAR = img.naturalWidth / img.naturalHeight;
+				const boxAR = rect.width / rect.height;
+
+				if (imgAR > boxAR)
+				{
+					visH = rect.width / imgAR;
+					visY = rect.top + (rect.height - visH) / 2;
+				}
+				else
+				{
+					visW = rect.height * imgAR;
+					visX = rect.left + (rect.width - visW) / 2;
+				}
+			}
+		}
+
+		divPage.style.top = `${window.scrollY + visY + 50}px`;
+		divPage.style.left = `${window.scrollX + visX - divPage.offsetWidth}px`;
+	}
+
+	function updateText(): void
+	{
+		const counter = document.querySelector('#page-counter');
+		const text = counter?.textContent?.trim() || '';
+
+		if (text)
+		{
+			divPage.textContent = text;
+		}
+	}
+
 	function updatePage(img: HTMLImageElement): void
 	{
-		applyStyles(img, comic_style.photo);
+		updateText();
+		updatePosition(img);
+		scrollToElement(img);
+	}
 
-		const counter = document.querySelector('#page-counter');
-		divPage.textContent = counter?.textContent?.trim() || '';
+	let rafId = 0;
 
-		const rect = img.getBoundingClientRect();
-		divPage.style.top = `${window.scrollY + rect.top + 50}px`;
-		divPage.style.left = `${window.scrollX + rect.left - divPage.offsetWidth}px`;
+	function scheduleUpdatePosition(img: HTMLImageElement): void
+	{
+		cancelAnimationFrame(rafId);
+		rafId = requestAnimationFrame(() => updatePosition(img));
 	}
 
 	function initImg(img: HTMLImageElement): void
 	{
-		applyStyles(img, comic_style.photo);
-		img.addEventListener('load', () => updatePage(img));
+		img.addEventListener('load', () =>
+		{
+			Promise.resolve(img.decode()).then(() => scheduleUpdatePosition(img)).catch(() => scheduleUpdatePosition(img));
+		});
 		updatePage(img);
+
+		// 監聽 #page-counter 文字變化
+		const counter = document.querySelector('#page-counter');
+
+		if (counter)
+		{
+			let lastText = counter.textContent?.trim() || '';
+
+			new MutationObserver(() =>
+			{
+				const newText = counter.textContent?.trim() || '';
+
+				if (newText && newText !== lastText)
+				{
+					lastText = newText;
+					updateText();
+				}
+			}).observe(counter, {
+				childList: true,
+				subtree: true,
+				characterData: true,
+			});
+		}
 	}
 
 	function findImg(): HTMLImageElement | null
@@ -475,6 +549,12 @@ function mainViewportContent(): void
 			if (reader?.clickLeft)
 			{
 				reader.clickLeft();
+
+				// 強制重新計算頁數
+				setTimeout(() =>
+				{
+					updateText();
+				}, 500);
 			}
 		}
 		else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
@@ -484,18 +564,14 @@ function mainViewportContent(): void
 			if (reader?.clickRight)
 			{
 				reader.clickRight();
+
+				// 強制重新計算頁數
+				setTimeout(() =>
+				{
+					updateText();
+				}, 500);
 			}
 		}
-
-		setTimeout(() =>
-		{
-			const img = findImg();
-
-			if (img)
-			{
-				updatePage(img);
-			}
-		}, 300);
 	});
 }
 
