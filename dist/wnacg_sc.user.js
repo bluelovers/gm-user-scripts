@@ -202,6 +202,16 @@
       timeout = setTimeout(() => func.apply(this, args), wait);
     };
   }
+  function throttle(wait, func) {
+    let lastTime = 0;
+    return function(...args) {
+      const now = Date.now();
+      if (now - lastTime >= wait) {
+        lastTime = now;
+        func.apply(this, args);
+      }
+    };
+  }
   function _uf_done(event, mode) {
     event.stopPropagation();
     if (!mode) {
@@ -591,6 +601,7 @@
         divPage.textContent = text;
       }
     }
+    const throttledUpdateText = throttle(300, updateText);
     function updatePage(img2) {
       updateText();
       updatePosition(img2);
@@ -613,7 +624,7 @@
           const newText = counter.textContent?.trim() || "";
           if (newText && newText !== lastText) {
             lastText = newText;
-            updateText();
+            throttledUpdateText();
           }
         }).observe(counter, {
           childList: true,
@@ -651,17 +662,13 @@
         _uf_done(event);
         if (reader?.clickLeft) {
           reader.clickLeft();
-          setTimeout(() => {
-            updateText();
-          }, 500);
+          throttledUpdateText();
         }
       } else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
         _uf_done(event);
         if (reader?.clickRight) {
           reader.clickRight();
-          setTimeout(() => {
-            updateText();
-          }, 500);
+          throttledUpdateText();
         }
       }
     });

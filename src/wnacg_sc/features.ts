@@ -7,6 +7,7 @@ import {
 } from '../lib/dom.js';
 import {
 	debounce,
+	throttle,
 	_uf_done,
 	lazyUnsafeWindow,
 } from '../lib/event.js';
@@ -453,6 +454,8 @@ function mainViewportContent(): void
 		}
 	}
 
+	const throttledUpdateText = throttle(300, updateText);
+
 	function updatePage(img: HTMLImageElement): void
 	{
 		updateText();
@@ -490,7 +493,7 @@ function mainViewportContent(): void
 				if (newText && newText !== lastText)
 				{
 					lastText = newText;
-					updateText();
+					throttledUpdateText();
 				}
 			}).observe(counter, {
 				childList: true,
@@ -551,10 +554,7 @@ function mainViewportContent(): void
 				reader.clickLeft();
 
 				// 強制重新計算頁數
-				setTimeout(() =>
-				{
-					updateText();
-				}, 500);
+				throttledUpdateText();
 			}
 		}
 		else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
@@ -566,10 +566,7 @@ function mainViewportContent(): void
 				reader.clickRight();
 
 				// 強制重新計算頁數
-				setTimeout(() =>
-				{
-					updateText();
-				}, 500);
+				throttledUpdateText();
 			}
 		}
 	});
