@@ -4,7 +4,8 @@ import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import { getScrollbarSize } from '../lib/dom.js';
 import keycodes from 'keycodes';
 
-import { comic_style, scrollSize } from './styles.js';
+import { comic_style } from '../lib/comic-style.js';
+import { scrollSize } from './styles.js';
 import {
 	dm5,
 	emitResize,

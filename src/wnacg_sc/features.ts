@@ -13,7 +13,7 @@ import {
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import keycodes from 'keycodes';
 
-import { comic_style } from './styles.js';
+import { comic_style } from '../lib/comic-style.js';
 
 /**
  * 去廣告 / 解除右鍵限制
