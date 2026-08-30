@@ -392,6 +392,114 @@ function mainImgList(): void
 }
 
 /**
+ * 圖片閱讀頁（#viewport #content，新版閱讀器）
+ */
+function mainViewportContent(): void
+{
+	applyStyles(document.body, comic_style.bg_dark, comic_style.bg_dark_text);
+
+	const divPage = document.createElement('div');
+	applyStyles(divPage,
+		comic_style.page,
+		comic_style.bg_dark,
+		comic_style.bg_dark_border,
+		comic_style.bg_dark_text,
+	);
+	document.body.appendChild(divPage);
+
+	function updatePage(img: HTMLImageElement): void
+	{
+		applyStyles(img, comic_style.photo);
+
+		const counter = document.querySelector('#page-counter');
+		divPage.textContent = counter?.textContent?.trim() || '';
+
+		const rect = img.getBoundingClientRect();
+		divPage.style.top = `${window.scrollY + rect.top + 50}px`;
+		divPage.style.left = `${window.scrollX + rect.left - divPage.offsetWidth}px`;
+	}
+
+	function initImg(img: HTMLImageElement): void
+	{
+		applyStyles(img, comic_style.photo);
+		img.addEventListener('load', () => updatePage(img));
+		updatePage(img);
+	}
+
+	function findImg(): HTMLImageElement | null
+	{
+		return document.querySelector('#viewport #content img') as HTMLImageElement | null;
+	}
+
+	const img = findImg();
+
+	if (img)
+	{
+		initImg(img);
+	}
+	else
+	{
+		const observer = new MutationObserver(() =>
+		{
+			const img = findImg();
+
+			if (img)
+			{
+				observer.disconnect();
+				initImg(img);
+			}
+		});
+
+		const content = document.querySelector('#viewport #content');
+
+		if (content)
+		{
+			observer.observe(content, {
+				childList: true,
+				subtree: true,
+			});
+		}
+	}
+
+	window.addEventListener('keydown', (event: KeyboardEvent) =>
+	{
+		const key = event.keyCode || (event as any).which;
+
+		// @ts-ignore
+		const reader = lazyUnsafeWindow.reader as { clickLeft?: () => void; clickRight?: () => void } | undefined;
+
+		if (key === EnumKeyCode.PageUp || key === EnumKeyCode.Left)
+		{
+			_uf_done(event);
+
+			if (reader?.clickLeft)
+			{
+				reader.clickLeft();
+			}
+		}
+		else if (key === EnumKeyCode.PageDown || key === EnumKeyCode.Right)
+		{
+			_uf_done(event);
+
+			if (reader?.clickRight)
+			{
+				reader.clickRight();
+			}
+		}
+
+		setTimeout(() =>
+		{
+			const img = findImg();
+
+			if (img)
+			{
+				updatePage(img);
+			}
+		}, 300);
+	});
+}
+
+/**
  * 列表 / 索引頁（相簿、搜尋、首頁等）
  */
 function mainIndex(): void
@@ -499,6 +607,10 @@ export function main(): void
 	else if (document.querySelector('#img_list'))
 	{
 		mainImgList();
+	}
+	else if (document.querySelector('#viewport #content'))
+	{
+		mainViewportContent();
 	}
 	else
 	{
