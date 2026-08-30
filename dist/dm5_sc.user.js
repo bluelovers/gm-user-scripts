@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        DM5漫画阅读器
-// @namespace   http://tampermonkey.net/
+// @namespace   bluelovers
 // @version     2026-01-10
 // @author      bluelovers
 // @description DM5漫画阅读器，支持键盘导航、自动调整图片大小及显示当前页数。

@@ -54,9 +54,9 @@ const META_KEY_ORDER: string[] = [
  *   - 布林欄位（noframes/unwrap）：true 才輸出且不帶值
  *   - raw 陣列：視為已完成的完整行，直接原樣輸出
  */
-function renderMeta(meta?: IUserscriptMeta | string): string
+function renderMeta(name: string, meta?: IUserscriptMeta | string): string
 {
-	if (typeof meta === 'string')
+	if (typeof meta === 'string' && meta.trim() !== '')
 	{
 		return meta;
 	}
@@ -65,21 +65,26 @@ function renderMeta(meta?: IUserscriptMeta | string): string
 	{
 		const obj = meta as IUserscriptMeta;
 
-		// namespace / author 未設定時預設為 bluelovers
-		if (obj.namespace == null)
+		// include / match 必須至少存在其一
+		const hasInclude = Array.isArray(obj.include) && obj.include.length > 0;
+		const hasMatch = Array.isArray(obj.match) && obj.match.length > 0;
+
+		if (!hasInclude && !hasMatch)
 		{
-			obj.namespace = 'bluelovers';
+			throw new Error(`[${name}] metadata 必須包含 include 或 match（至少其一）`);
 		}
 
-		if (obj.author == null)
-		{
-			obj.author = 'bluelovers';
-		}
+		// name 未設定時預設為資料夾名稱
+		obj.name ??= name;
+
+		// namespace / author 未設定時預設為 bluelovers
+		obj.namespace ??= 'bluelovers';
+		obj.author ??= 'bluelovers';
 
 		const entries = tsObjectEntries(sortObjectKeys(obj, META_KEY_ORDER) as any as Required<IUserscriptMeta>).filter(([k, v]) => k !== 'raw' && v != null);
-		const raw = (Array.isArray(obj.raw) ? obj.raw : []) as string[];
+		const raw = (Array.isArray(obj.raw) ? obj.raw : []) as IUserscriptMeta['raw'];
 
-		if (entries.length === 0 && raw.length === 0)
+		if (entries.length === 0 && raw!.length === 0)
 		{
 			return '';
 		}
@@ -122,7 +127,7 @@ function renderMeta(meta?: IUserscriptMeta | string): string
 		}
 
 		// 原樣附加 raw 行
-		for (const line of raw)
+		for (const line of raw!)
 		{
 			lines.push(line);
 		}
@@ -132,7 +137,7 @@ function renderMeta(meta?: IUserscriptMeta | string): string
 		return lines.join('\n');
 	}
 
-	return '';
+	throw new Error('Invalid meta type');
 }
 
 /**
@@ -187,27 +192,15 @@ async function buildOne(name: string): Promise<boolean>
 		return false;
 	}
 
-	// name 未設定時預設為資料夾名稱
-	if (raw && typeof raw === 'object' && (raw as IUserscriptMeta).name == null)
+	try
 	{
-		(raw as IUserscriptMeta).name = name;
+		meta = renderMeta(name, raw);
 	}
-
-	// include / match 必須至少存在其一
-	if (raw && typeof raw === 'object')
+	catch (e)
 	{
-		const o = raw as IUserscriptMeta;
-		const hasInclude = Array.isArray(o.include) && o.include.length > 0;
-		const hasMatch = Array.isArray(o.match) && o.match.length > 0;
-
-		if (!hasInclude && !hasMatch)
-		{
-			console.error(`[${name}] metadata 必須包含 include 或 match（至少其一）`);
-			return false;
-		}
+		console.error(e instanceof Error ? e.message : String(e));
+		return false;
 	}
-
-	meta = renderMeta(raw);
 
 	const result = await Bun.build({
 		entrypoints: [entry],
