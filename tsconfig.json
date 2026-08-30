@@ -24,7 +24,8 @@
   },
   "include": [
     "src/**/*.ts",
-    "build.ts"
+    "build.ts",
+    "__root.ts"
   ],
   "exclude": [
     "dist"

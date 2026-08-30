@@ -1,9 +1,7 @@
 import { resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAll, buildOne, IBuildOptions } from './src/build-core';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = resolve(__dirname);
+import { __DIST, __ROOT, __SRC } from './__root';
 
 interface IParsedArgs extends IBuildOptions
 {
@@ -15,7 +13,7 @@ function requireArg(args: string[], i: number, flag: string): string
 {
 	const val = args[i];
 
-	if (val == null || val === '')
+	if (val == null || val?.trim() === '')
 	{
 		throw new Error(`[${flag}] 需要指定一個值`);
 	}
@@ -27,8 +25,8 @@ function parseArgs(): IParsedArgs
 {
 	const args = process.argv.slice(2);
 
-	let srcDir = resolve(root, 'src');
-	let distDir = resolve(root, 'dist');
+	let srcDir = __SRC;
+	let distDir = __DIST;
 	let targetName: string | undefined;
 
 	for (let i = 0; i < args.length; i++)
@@ -39,7 +37,7 @@ function parseArgs(): IParsedArgs
 		case '-s':
 		{
 			const val = requireArg(args, i + 1, args[i]);
-			srcDir = resolve(root, val);
+			srcDir = resolve(__ROOT, val);
 			i++;
 			break;
 		}
@@ -47,7 +45,7 @@ function parseArgs(): IParsedArgs
 		case '-o':
 		{
 			const val = requireArg(args, i + 1, args[i]);
-			distDir = resolve(root, val);
+			distDir = resolve(__ROOT, val);
 			i++;
 			break;
 		}
