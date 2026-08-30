@@ -9,217 +9,217 @@
 // @grant       unsafeWindow
 // ==/UserScript==
 (() => {
-  // src/lib/dom.ts
-  function S(t) {
-    if (t instanceof NodeList || Array.isArray(t))
-      return Array.from(t);
-    return [t];
+  // src/lib/dom/dom.ts
+  function toList(element) {
+    if (element instanceof NodeList || Array.isArray(element))
+      return Array.from(element);
+    return [element];
   }
-  function y(t) {
-    for (let i of t)
-      return i;
+  function firstListValue(ls) {
+    for (let el of ls)
+      return el;
   }
-  function P() {
-    let t = document.createElement("div");
-    t.style.visibility = "hidden", t.style.width = "100px", t.style.height = "100px", t.style.msOverflowStyle = "scrollbar", t.style.overflow = "scroll", document.body.appendChild(t);
-    let { offsetWidth: i, offsetHeight: n } = t, e = document.createElement("div");
-    e.style.width = "100%", e.style.height = "100%", t.appendChild(e);
-    let { offsetWidth: r, offsetHeight: o } = e;
-    return t.remove(), {
-      width: i - r,
-      height: n - o
+  function getScrollbarSize() {
+    let outer = document.createElement("div");
+    outer.style.visibility = "hidden", outer.style.width = "100px", outer.style.height = "100px", outer.style.msOverflowStyle = "scrollbar", outer.style.overflow = "scroll", document.body.appendChild(outer);
+    let { offsetWidth: widthNoScroll, offsetHeight: heightNoScroll } = outer, inner = document.createElement("div");
+    inner.style.width = "100%", inner.style.height = "100%", outer.appendChild(inner);
+    let { offsetWidth: widthWithScroll, offsetHeight: heightWithScroll } = inner;
+    return outer.remove(), {
+      width: widthNoScroll - widthWithScroll,
+      height: heightNoScroll - heightWithScroll
     };
   }
-  function q(t) {
-    if (!t || !(t instanceof HTMLElement))
+  function isVisible(element) {
+    if (!element || !(element instanceof HTMLElement))
       return !1;
-    if (t.offsetParent === null && t.style.position !== "fixed") {
-      let e = t.parentElement;
-      if (e && e !== document.body && e !== document.documentElement) {
-        let r = window.getComputedStyle(e);
-        if (r.display === "none" || r.visibility === "hidden" || r.opacity === "0")
+    if (element.offsetParent === null && element.style.position !== "fixed") {
+      let parent = element.parentElement;
+      if (parent && parent !== document.body && parent !== document.documentElement) {
+        let parentStyle = window.getComputedStyle(parent);
+        if (parentStyle.display === "none" || parentStyle.visibility === "hidden" || parentStyle.opacity === "0")
           return !1;
       }
     }
-    let i = window.getComputedStyle(t);
-    if (i.display === "none")
+    let style = window.getComputedStyle(element);
+    if (style.display === "none")
       return !1;
-    if (i.visibility === "hidden")
+    if (style.visibility === "hidden")
       return !1;
-    if (i.opacity === "0")
+    if (style.opacity === "0")
       return !1;
-    let n = t.getBoundingClientRect();
-    if (n.width === 0 || n.height === 0)
+    let rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0)
       return !1;
-    if (t.clientWidth === 0 && t.clientHeight === 0)
+    if (element.clientWidth === 0 && element.clientHeight === 0)
       return !1;
-    if (t.offsetWidth === 0 && t.offsetHeight === 0)
+    if (element.offsetWidth === 0 && element.offsetHeight === 0)
       return !1;
     try {
-      let e = window.innerWidth || document.documentElement.clientWidth, r = window.innerHeight || document.documentElement.clientHeight;
-      if (n.right < -e || n.left > e * 2 || n.bottom < -r || n.top > r * 2)
+      let viewportWidth = window.innerWidth || document.documentElement.clientWidth, viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+      if (rect.right < -viewportWidth || rect.left > viewportWidth * 2 || rect.bottom < -viewportHeight || rect.top > viewportHeight * 2)
         return !1;
     } catch {}
     return !0;
   }
-  function v(t, ...i) {
-    if (!t || !i?.length)
-      return t;
-    return S(t).forEach((n) => {
-      if (n.style)
-        i.forEach((e) => {
-          if (!e)
+  function applyStyles(element, ...styles) {
+    if (!element || !styles?.length)
+      return element;
+    return toList(element).forEach((el) => {
+      if (el.style)
+        styles.forEach((style) => {
+          if (!style)
             return;
-          for (let r in e)
-            if (Object.prototype.hasOwnProperty.call(e, r))
-              n.style.setProperty(r, String(e[r]));
+          for (let key in style)
+            if (Object.prototype.hasOwnProperty.call(style, key))
+              el.style.setProperty(key, String(style[key]));
         });
-    }), t;
+    }), element;
   }
-  function O(t) {
-    if (!t)
+  function scrollToElement(element) {
+    if (!element)
       return;
-    let i = S(t), n = null;
-    for (let e of i)
-      if (q(e)) {
-        n = e;
+    let list = toList(element), target = null;
+    for (let el of list)
+      if (isVisible(el)) {
+        target = el;
         break;
       }
-    if (!n)
-      n = i[0];
-    if (n)
-      n.scrollIntoView({ behavior: "instant", block: "start" });
+    if (!target)
+      target = list[0];
+    if (target)
+      target.scrollIntoView({ behavior: "instant", block: "start" });
   }
-  function I(t, i) {
-    return t / i;
+  function calc_scale(width, height) {
+    return width / height;
   }
-  function D(t, i, n, e) {
-    let r;
-    if (n = n || 0, i === !0 || i === t)
-      e = null, r = !0;
-    else if (i)
-      r = i;
+  function _uf_fixsize2(elem, area, force, scrollsize) {
+    let ok;
+    if (force = force || 0, area === !0 || area === elem)
+      scrollsize = null, ok = !0;
+    else if (area)
+      ok = area;
     else
-      r = window;
-    if (!e || r === !0 || e.width === void 0 && e.height === void 0 || !e.width && !e.height)
-      e = null;
+      ok = window;
+    if (!scrollsize || ok === !0 || scrollsize.width === void 0 && scrollsize.height === void 0 || !scrollsize.width && !scrollsize.height)
+      scrollsize = null;
     else {
-      if (e === "auto")
-        e = { width: "auto", height: "auto" };
-      e.width = e.width || 0, e.height = e.height || 0;
+      if (scrollsize === "auto")
+        scrollsize = { width: "auto", height: "auto" };
+      scrollsize.width = scrollsize.width || 0, scrollsize.height = scrollsize.height || 0;
     }
-    return S(t).forEach((o) => {
-      if (!(o instanceof HTMLElement))
+    return toList(elem).forEach((element) => {
+      if (!(element instanceof HTMLElement))
         return;
-      let s = o, a = r === !0 ? o : r instanceof HTMLElement ? r : window, c = s.naturalWidth || s.width, d = s.naturalHeight || s.height, l, h;
-      if (a === window)
-        l = window.innerWidth, h = window.innerHeight;
+      let img = element, container = ok === !0 ? element : ok instanceof HTMLElement ? ok : window, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, w2, h2;
+      if (container === window)
+        w2 = window.innerWidth, h2 = window.innerHeight;
       else {
-        let L = a;
-        l = L.offsetWidth, h = L.offsetHeight;
+        let c = container;
+        w2 = c.offsetWidth, h2 = c.offsetHeight;
       }
-      if (e)
-        if (a === window)
-          l = e.width === "auto" ? window.innerWidth : l - e.width, h = e.height === "auto" ? window.innerHeight : h - e.height;
+      if (scrollsize)
+        if (container === window)
+          w2 = scrollsize.width === "auto" ? window.innerWidth : w2 - scrollsize.width, h2 = scrollsize.height === "auto" ? window.innerHeight : h2 - scrollsize.height;
         else {
-          let L = a;
-          l = e.width === "auto" ? L.clientWidth : l - e.width, h = e.height === "auto" ? L.clientHeight : h - e.height;
+          let c = container;
+          w2 = scrollsize.width === "auto" ? c.clientWidth : w2 - scrollsize.width, h2 = scrollsize.height === "auto" ? c.clientHeight : h2 - scrollsize.height;
         }
-      let w = c, m = d;
-      if (c > l) {
-        if (w = l, m = d * (l / c), m > h)
-          w = w * (h / m), m = h;
-      } else if (n > 1) {
-        let L = I(c, d);
-        w = l * L, m = h;
-      } else if (n || d > h) {
-        if (w = c * I(h, d), m = h, w > l)
-          w = l, m = d * I(l, c);
+      let w3 = w, h3 = h;
+      if (w > w2) {
+        if (w3 = w2, h3 = h * (w2 / w), h3 > h2)
+          w3 = w3 * (h2 / h3), h3 = h2;
+      } else if (force > 1) {
+        let scale = calc_scale(w, h);
+        w3 = w2 * scale, h3 = h2;
+      } else if (force || h > h2) {
+        if (w3 = w * calc_scale(h2, h), h3 = h2, w3 > w2)
+          w3 = w2, h3 = h * calc_scale(w2, w);
       }
-      o.style.width = `${w}px`, o.style.height = `${m}px`, o.dataset.naturalWidth = String(c), o.dataset.naturalHeight = String(d), o.dataset.width = String(w), o.dataset.height = String(m);
-    }), t;
+      element.style.width = `${w3}px`, element.style.height = `${h3}px`, element.dataset.naturalWidth = String(w), element.dataset.naturalHeight = String(h), element.dataset.width = String(w3), element.dataset.height = String(h3);
+    }), elem;
   }
 
-  // src/lib/event.ts
-  var k = /* @__PURE__ */ new WeakMap;
-  function V(t, i) {
-    let n = k.get(t);
-    if (!n)
-      n = /* @__PURE__ */ new Map, k.set(t, n);
-    let e = n.get(i);
-    if (!e)
-      e = [], n.set(i, e);
-    return e;
+  // src/lib/event/event.ts
+  var eventRegistry = /* @__PURE__ */ new WeakMap;
+  function getEntries(target, type) {
+    let typeMap = eventRegistry.get(target);
+    if (!typeMap)
+      typeMap = /* @__PURE__ */ new Map, eventRegistry.set(target, typeMap);
+    let entries = typeMap.get(type);
+    if (!entries)
+      entries = [], typeMap.set(type, entries);
+    return entries;
   }
-  function z(t, i) {
+  function resolveListeners(el, event) {
     if (typeof getEventListeners === "function") {
-      let n = getEventListeners(t)?.[i];
-      if (n?.length)
-        return n.map((e) => ({
-          listener: e.listener,
-          options: e.useCapture ?? e.capture ?? !1
+      let raw = getEventListeners(el)?.[event];
+      if (raw?.length)
+        return raw.map((item) => ({
+          listener: item.listener,
+          options: item.useCapture ?? item.capture ?? !1
         }));
     }
-    return k.get(t)?.get(i) ?? [];
+    return eventRegistry.get(el)?.get(event) ?? [];
   }
-  function X(t) {
-    if (t.__eventRegistryPatched)
+  function patchAddEventListener(target) {
+    if (target.__eventRegistryPatched)
       return;
-    let i = t.addEventListener.bind(t);
-    t.addEventListener = function(n, e, r) {
-      i(n, e, r), V(this, n).push({ listener: e, options: r });
-    }, t.__eventRegistryPatched = !0;
+    let original = target.addEventListener.bind(target);
+    target.addEventListener = function(type, listener, options) {
+      original(type, listener, options), getEntries(this, type).push({ listener, options });
+    }, target.__eventRegistryPatched = !0;
   }
-  function Y(t) {
-    if (t.__eventRegistryRemovePatched)
+  function patchRemoveEventListener(target) {
+    if (target.__eventRegistryRemovePatched)
       return;
-    let i = t.removeEventListener.bind(t);
-    t.removeEventListener = function(n, e, r) {
-      i(n, e, r);
-      let o = k.get(this)?.get(n);
-      if (o) {
-        let s = o.findIndex((a) => a.listener === e && a.options === r);
-        if (s !== -1)
-          o.splice(s, 1);
+    let original = target.removeEventListener.bind(target);
+    target.removeEventListener = function(type, listener, options) {
+      original(type, listener, options);
+      let entries = eventRegistry.get(this)?.get(type);
+      if (entries) {
+        let idx = entries.findIndex((e) => e.listener === listener && e.options === options);
+        if (idx !== -1)
+          entries.splice(idx, 1);
       }
-    }, t.__eventRegistryRemovePatched = !0;
+    }, target.__eventRegistryRemovePatched = !0;
   }
-  function E(t) {
-    X(t), Y(t);
+  function ensurePatched(target) {
+    patchAddEventListener(target), patchRemoveEventListener(target);
   }
-  function R(t, i) {
-    let n;
-    return function(...e) {
-      clearTimeout(n), n = setTimeout(() => i.apply(this, e), t);
+  function debounce(wait, func) {
+    let timeout;
+    return function(...args) {
+      clearTimeout(timeout), timeout = setTimeout(() => func.apply(this, args), wait);
     };
   }
-  function j(t, i) {
-    let n = 0;
-    return function(...e) {
-      let r = Date.now();
-      if (r - n >= t)
-        n = r, i.apply(this, e);
+  function throttle(wait, func) {
+    let lastTime = 0;
+    return function(...args) {
+      let now = Date.now();
+      if (now - lastTime >= wait)
+        lastTime = now, func.apply(this, args);
     };
   }
-  function b(t, i) {
-    if (t.stopPropagation(), !i)
-      t.preventDefault();
+  function _uf_done(event, mode) {
+    if (event.stopPropagation(), !mode)
+      event.preventDefault();
   }
-  function F(t, i, ...n) {
-    S(t).forEach((e) => {
-      E(e), [...z(e, i)].forEach(({ listener: a, options: c }) => {
+  function removeEventListenerAll(element, event, ...args) {
+    toList(element).forEach((el) => {
+      ensurePatched(el), [...resolveListeners(el, event)].forEach(({ listener, options }) => {
         try {
-          e.removeEventListener(i, a, c ?? n[0]);
+          el.removeEventListener(event, listener, options ?? args[0]);
         } catch {}
       });
-      let s = k.get(e);
-      if (s)
-        s.set(i, []);
+      let typeMap = eventRegistry.get(el);
+      if (typeMap)
+        typeMap.set(event, []);
     });
   }
 
   // src/lib/env/window.ts
-  var u = (() => {
+  var lazyUnsafeWindow = (() => {
     try {
       if (typeof unsafeWindow < "u")
         return unsafeWindow;
@@ -228,28 +228,28 @@
   })();
 
   // src/lib/env/jquery.ts
-  function Z(t) {
+  function tryResolve(source) {
     try {
-      if (t?.fn?.jquery)
-        return t;
+      if (source?.fn?.jquery)
+        return source;
     } catch {}
     return;
   }
-  function Q() {
-    let t = u, i = [], n = /* @__PURE__ */ new Set;
-    function e(r) {
-      let o = Z(r);
-      if (o && !n.has(o))
-        n.add(o), i.push(o);
+  function resolveJQueryAll() {
+    let uw = lazyUnsafeWindow, list = [], seen = /* @__PURE__ */ new Set;
+    function collect(source) {
+      let jq = tryResolve(source);
+      if (jq && !seen.has(jq))
+        seen.add(jq), list.push(jq);
     }
-    if (e(t?.jQuery), e(t?.$), e(window.jQuery), e(window.$), typeof globalThis < "u")
-      e(globalThis.$);
-    return i;
+    if (collect(uw?.jQuery), collect(uw?.$), collect(window.jQuery), collect(window.$), typeof globalThis < "u")
+      collect(globalThis.$);
+    return list;
   }
 
-  // src/lib/disable.ts
-  function H(t, i, n = {}) {
-    let e = [
+  // src/lib/event/disable.ts
+  function _uf_disable_nocontextmenu(mode, selector, options = {}) {
+    let fn_events = [
       "dragstart",
       "contextmenu",
       "selectstart",
@@ -258,67 +258,67 @@
       "source",
       "copy",
       "select",
-      ...n.types ?? []
-    ], r = i ? document.querySelectorAll(i) : [document.body, document.documentElement];
-    if (r.forEach((o) => {
-      if (!o || !(o instanceof HTMLElement))
+      ...options.types ?? []
+    ], elements = selector ? document.querySelectorAll(selector) : [document.body, document.documentElement];
+    if (elements.forEach((el) => {
+      if (!el || !(el instanceof HTMLElement))
         return;
-      o.removeAttribute("ondragstart"), o.removeAttribute("oncontextmenu"), o.removeAttribute("onselectstart"), o.removeAttribute("onmousedown"), o.removeAttribute("onmouseup"), o.removeAttribute("onsource"), v(o, {
+      el.removeAttribute("ondragstart"), el.removeAttribute("oncontextmenu"), el.removeAttribute("onselectstart"), el.removeAttribute("onmousedown"), el.removeAttribute("onmouseup"), el.removeAttribute("onsource"), applyStyles(el, {
         "-moz-user-select": "auto",
         "-webkit-user-select": "auto",
         "-ms-user-select": "auto",
         "user-select": "auto"
       });
-    }), t > 1)
-      r.forEach((s) => {
-        if (!s || !(s instanceof HTMLElement))
+    }), mode > 1)
+      elements.forEach((el) => {
+        if (!el || !(el instanceof HTMLElement))
           return;
         try {
-          s.oncontextmenu = null, s.ondragstart = null, s.onselectstart = null, s.onmousedown = null, s.onmouseup = null, s.onsource = null;
-        } catch (a) {
-          console.error(a);
+          el.oncontextmenu = null, el.ondragstart = null, el.onselectstart = null, el.onmousedown = null, el.onmouseup = null, el.onsource = null;
+        } catch (e) {
+          console.error(e);
         }
-        e.forEach((a) => {
+        fn_events.forEach((event) => {
           try {
-            F(s, a, !1);
-          } catch (c) {
-            console.error(c);
+            removeEventListenerAll(el, event, !1);
+          } catch (e) {
+            console.error(e);
           }
         });
-      }), Q().forEach((s) => {
+      }), resolveJQueryAll().forEach((jq) => {
         try {
-          let a = s(i ?? "body, html");
-          if (i)
-            a = a.add("body, html");
-          a.removeAttr("ondragstart").removeAttr("oncontextmenu").removeAttr("onselectstart").removeAttr("onmousedown").removeAttr("onmouseup").removeAttr("onsource").css({
+          let arr = jq(selector ?? "body, html");
+          if (selector)
+            arr = arr.add("body, html");
+          arr.removeAttr("ondragstart").removeAttr("oncontextmenu").removeAttr("onselectstart").removeAttr("onmousedown").removeAttr("onmouseup").removeAttr("onsource").css({
             "-moz-user-select": "auto",
             "-webkit-user-select": "auto",
             "-ms-user-select": "auto",
             "user-select": "auto"
-          }), a.each(function() {
+          }), arr.each(function() {
             try {
               this.oncontextmenu = this.ondragstart = this.onselectstart = this.onmousedown = this.onmouseup = this.onsource = null;
-            } catch (c) {
-              console.error(c);
+            } catch (e) {
+              console.error(e);
             }
-          }), ["unbind", "die", "off"].forEach((c) => {
-            if (s.fn[c])
-              e.forEach((d) => {
+          }), ["unbind", "die", "off"].forEach((fn) => {
+            if (jq.fn[fn])
+              fn_events.forEach((event) => {
                 try {
-                  a[c].call(a, d);
-                } catch (l) {
-                  console.error(l);
+                  arr[fn].call(arr, event);
+                } catch (e) {
+                  console.error(e);
                 }
               });
           });
-        } catch (a) {
-          console.error("jQuery error in _uf_disable_nocontextmenu:", a);
+        } catch (e) {
+          console.error("jQuery error in _uf_disable_nocontextmenu:", e);
         }
       });
   }
 
-  // src/lib/comic-style.ts
-  var p = {
+  // src/lib/style/comic-style.ts
+  var comic_style = {
     page: {
       position: "absolute",
       padding: "10px",
@@ -356,179 +356,217 @@
   };
 
   // src/dm5_sc/styles.ts
-  var T = {
+  var scrollSize = {
     width: null,
     height: null
   };
 
+  // src/lib/cookie.ts
+  function parseCookies() {
+    let result = {};
+    return document.cookie.split(";").forEach((pair) => {
+      let [key, ...rest] = pair.split("="), name = key.trim();
+      if (name)
+        result[name] = decodeURIComponent(rest.join("="));
+    }), result;
+  }
+  function getCookie(name) {
+    return parseCookies()[name];
+  }
+  function setCookie(name, value, options) {
+    let parts = [
+      `${name}=${encodeURIComponent(value)}`,
+      `path=${options?.path ?? "/"}`,
+      `max-age=${options?.maxAge ?? 31536000}`
+    ];
+    if (options?.domain)
+      parts.push(`domain=${options.domain}`);
+    if (options?.secure)
+      parts.push("secure");
+    if (options?.sameSite)
+      parts.push(`SameSite=${options.sameSite}`);
+    document.cookie = parts.join("; ");
+  }
+  function initCookie(name, defaultValue, options) {
+    let existing = getCookie(name);
+    if (existing !== void 0)
+      return existing;
+    let value = typeof defaultValue === "string" ? defaultValue : JSON.stringify(defaultValue);
+    return setCookie(name, value, options), value;
+  }
+
   // src/dm5_sc/features.ts
-  function _() {
+  function initDm5Cookies() {
+    initCookie("isLight", "off"), initCookie("ad-r", "1"), initCookie("show-h-num", "3");
+  }
+  function getImages() {
     return document.querySelectorAll("#cp_image2, #cp_image");
   }
-  var f = _(), g = null;
-  function B() {
-    if (!g)
-      g = v(document.createElement("div"), p.page, p.bg_dark, p.bg_dark_border, p.bg_dark_text, {
+  var imgElements = getImages(), divPage = null;
+  function ensurePageIndicator() {
+    if (!divPage)
+      divPage = applyStyles(document.createElement("div"), comic_style.page, comic_style.bg_dark, comic_style.bg_dark_border, comic_style.bg_dark_text, {
         position: "absolute"
-      }), document.body.appendChild(g);
-    return g;
+      }), document.body.appendChild(divPage);
+    return divPage;
   }
-  function C() {
-    A();
+  function handleResize() {
+    updateImageStyles();
   }
-  var x = j(300, C);
-  function J() {
-    return `ipg${u.DM5_PAGE + 1}`;
+  var emitResize = throttle(300, handleResize);
+  function _getAnchorID() {
+    return `ipg${lazyUnsafeWindow.DM5_PAGE + 1}`;
   }
-  function U() {
-    let t = document.querySelector(`#showimage, #${J()}`);
-    if (!t)
-      t = _();
-    console.log("scrollToImage", t, window.scrollX, window.scrollY, document.querySelector("#showimage")), O(t);
+  function scrollToImage() {
+    let target = document.querySelector(`#showimage, #${_getAnchorID()}`);
+    if (!target)
+      target = getImages();
+    console.log("scrollToImage", target, window.scrollX, window.scrollY, document.querySelector("#showimage")), scrollToElement(target);
   }
-  function A() {
-    if (f = _(), f.length > 0) {
-      if (v(f, p.photo), D(f, window, 1, T), g) {
-        let i = y(f).getBoundingClientRect(), n = window.scrollX || document.documentElement.scrollLeft, e = window.scrollY || document.documentElement.scrollTop;
-        g.style.top = `${e + i.top + 50}px`, g.style.left = `${n + i.left - g.offsetWidth}px`;
+  function updateImageStyles() {
+    if (imgElements = getImages(), imgElements.length > 0) {
+      if (applyStyles(imgElements, comic_style.photo), _uf_fixsize2(imgElements, window, 1, scrollSize), divPage) {
+        let imgRect = firstListValue(imgElements).getBoundingClientRect(), scrollLeft = window.scrollX || document.documentElement.scrollLeft, scrollTop = window.scrollY || document.documentElement.scrollTop;
+        divPage.style.top = `${scrollTop + imgRect.top + 50}px`, divPage.style.left = `${scrollLeft + imgRect.left - divPage.offsetWidth}px`;
       }
-      W();
+      minHeightView();
     }
-    K();
+    updatePageText();
   }
-  function K() {
-    if (u.DM5_PAGE && u.DM5_IMAGE_COUNT) {
-      let t = `${u.DM5_PAGE}/${u.DM5_IMAGE_COUNT}`;
-      if (g && g.textContent != t)
-        console.log("更新頁數顯示:", t), g.textContent = t;
-      let i = J(), n = document.querySelector("#showimage");
-      if (n && !document.querySelector(`#showimage #${i}`)) {
-        let e = document.createElement("a");
-        e.id = i, e.name = i, n.insertBefore(e, n.firstChild);
+  function updatePageText() {
+    if (lazyUnsafeWindow.DM5_PAGE && lazyUnsafeWindow.DM5_IMAGE_COUNT) {
+      let text = `${lazyUnsafeWindow.DM5_PAGE}/${lazyUnsafeWindow.DM5_IMAGE_COUNT}`;
+      if (divPage && divPage.textContent != text)
+        console.log("更新頁數顯示:", text), divPage.textContent = text;
+      let anchor_id = _getAnchorID(), showimage = document.querySelector("#showimage");
+      if (showimage && !document.querySelector(`#showimage #${anchor_id}`)) {
+        let anchor = document.createElement("a");
+        anchor.id = anchor_id, anchor.name = anchor_id, showimage.insertBefore(anchor, showimage.firstChild);
       }
     }
-    U();
+    scrollToImage();
   }
-  function G(t) {
-    let i = t.keyCode || t.which, n = !1;
-    if (console.log("handleKeydown", i, typeof u < "u"), i === 33 /* PageUp */ || i === 37 /* Left */)
-      if (u.ShowPre)
-        b(t), u.ShowPre(), n = !0;
+  function handleKeydown(event) {
+    let key = event.keyCode || event.which, handled = !1;
+    if (console.log("handleKeydown", key, typeof lazyUnsafeWindow < "u"), key === 33 /* PageUp */ || key === 37 /* Left */)
+      if (lazyUnsafeWindow.ShowPre)
+        _uf_done(event), lazyUnsafeWindow.ShowPre(), handled = !0;
       else {
-        let e = y(document.querySelectorAll("#s_pre a, a.s_pre"));
-        if (e)
-          b(t), e.click(), n = !0;
+        let preLink = firstListValue(document.querySelectorAll("#s_pre a, a.s_pre"));
+        if (preLink)
+          _uf_done(event), preLink.click(), handled = !0;
       }
-    else if (i === 34 /* PageDown */ || i === 39 /* Right */) {
-      let e = document.querySelector("#last-win"), r = q(e) ? e.querySelector("a.view-btn-next") : null;
-      if (!r && u.ShowNext)
-        b(t), u.ShowNext(), n = !0;
+    else if (key === 34 /* PageDown */ || key === 39 /* Right */) {
+      let lastWin = document.querySelector("#last-win"), viewBtnNext = isVisible(lastWin) ? lastWin.querySelector("a.view-btn-next") : null;
+      if (!viewBtnNext && lazyUnsafeWindow.ShowNext)
+        _uf_done(event), lazyUnsafeWindow.ShowNext(), handled = !0;
       else {
-        let o = document.querySelectorAll("#s_next a, a.s_next"), s = r || y(o);
-        if (!n && s)
-          b(t), s.click(), n = !0;
+        let nextLinks = document.querySelectorAll("#s_next a, a.s_next"), nextLink = viewBtnNext || firstListValue(nextLinks);
+        if (!handled && nextLink)
+          _uf_done(event), nextLink.click(), handled = !0;
       }
     }
-    if (n)
-      setTimeout(U, 0), setTimeout(x, 300);
-    return n;
+    if (handled)
+      setTimeout(scrollToImage, 0), setTimeout(emitResize, 300);
+    return handled;
   }
-  function tt(t) {
-    b(t);
-    let i = new KeyboardEvent("keydown", {
+  function handleImageClick(event) {
+    _uf_done(event);
+    let keydownEvent = new KeyboardEvent("keydown", {
       key: "PageDown",
       keyCode: 34 /* PageDown */,
       which: 34 /* PageDown */,
       bubbles: !0,
       cancelable: !0
     });
-    document.dispatchEvent(i);
+    document.dispatchEvent(keydownEvent);
   }
-  function et() {
-    return new Promise((t, i) => {
-      if (f = _(), f.length > 0) {
-        t(f);
+  function waitForImages() {
+    return new Promise((resolve, reject) => {
+      if (imgElements = getImages(), imgElements.length > 0) {
+        resolve(imgElements);
         return;
       }
-      let n = new MutationObserver((r, o) => {
-        if (f = _(), f.length > 0)
-          o.disconnect(), t(f);
-      }), e = document.querySelector("#showimage");
-      if (e)
-        n.observe(e, {
+      let observer = new MutationObserver((_mutations, obs) => {
+        if (imgElements = getImages(), imgElements.length > 0)
+          obs.disconnect(), resolve(imgElements);
+      }), showimage = document.querySelector("#showimage");
+      if (showimage)
+        observer.observe(showimage, {
           childList: !0,
           subtree: !0
         });
       else
-        n.observe(document.body, {
+        observer.observe(document.body, {
           childList: !0,
           subtree: !0
         });
       setTimeout(() => {
-        n.disconnect(), i(f);
+        observer.disconnect(), reject(imgElements);
       }, 5000);
-    }).catch(() => (console.error("Failed to load images"), _()));
+    }).catch(() => (console.error("Failed to load images"), getImages()));
   }
-  function nt(t) {
-    let i;
-    return new Promise((n, e) => {
-      let r = !1, o = (a) => {
-        clearInterval(i), console.log("getImageSize", "resolve", r, a, t), r = !0, n(a);
-      }, s = (a) => {
-        clearInterval(i), console.log("getImageSize", "reject", r, a, t), r = !0, e(a);
+  function getImageSize(img) {
+    let checkSize;
+    return new Promise((resolve, reject) => {
+      let resolved = !1, my_resolve = (value) => {
+        clearInterval(checkSize), console.log("getImageSize", "resolve", resolved, value, img), resolved = !0, resolve(value);
+      }, my_reject = (value) => {
+        clearInterval(checkSize), console.log("getImageSize", "reject", resolved, value, img), resolved = !0, reject(value);
       };
-      if (t.complete && t.naturalWidth > 0)
-        return o({
-          width: t.naturalWidth,
-          height: t.naturalHeight,
+      if (img.complete && img.naturalWidth > 0)
+        return my_resolve({
+          width: img.naturalWidth,
+          height: img.naturalHeight,
           method: "cache"
         });
-      i = setInterval(() => {
-        if (t.naturalWidth > 0 && t.naturalHeight > 0 && !r)
-          o({
-            width: t.naturalWidth,
-            height: t.naturalHeight,
+      checkSize = setInterval(() => {
+        if (img.naturalWidth > 0 && img.naturalHeight > 0 && !resolved)
+          my_resolve({
+            width: img.naturalWidth,
+            height: img.naturalHeight,
             method: "polling"
           });
-      }, 50), t.decode().then(() => {
-        if (!r)
-          o({
-            width: t.naturalWidth,
-            height: t.naturalHeight,
+      }, 50), img.decode().then(() => {
+        if (!resolved)
+          my_resolve({
+            width: img.naturalWidth,
+            height: img.naturalHeight,
             method: "decode"
           });
-      }).catch(() => {}), t.onload = () => {
-        if (!r)
-          o({
-            width: t.naturalWidth,
-            height: t.naturalHeight,
+      }).catch(() => {}), img.onload = () => {
+        if (!resolved)
+          my_resolve({
+            width: img.naturalWidth,
+            height: img.naturalHeight,
             method: "onload"
           });
-      }, t.onerror = () => {
-        if (!r)
-          s(Error("圖片載入失敗"));
+      }, img.onerror = () => {
+        if (!resolved)
+          my_reject(Error("圖片載入失敗"));
       };
     });
   }
-  function W() {
-    let t = document.querySelector("#showimage");
-    if (t) {
-      let i = window.innerHeight, n = y(f = _());
-      if (n?.height)
-        i = Math.max(n.height, i);
-      t.style.minHeight = `${i}px`;
+  function minHeightView() {
+    let showimage = document.querySelector("#showimage");
+    if (showimage) {
+      let minHeight = window.innerHeight, img = firstListValue(imgElements = getImages());
+      if (img?.height)
+        minHeight = Math.max(img.height, minHeight);
+      showimage.style.minHeight = `${minHeight}px`;
     }
   }
-  async function M() {
-    await et(), H(2, "#cp_image2, #cp_image, #cp_img, #showimage, #cp_funtb, .cp_tbimg, .view_bt, #showimage *"), f.forEach((i) => {
-      let n = i;
-      n.removeAttribute("oncontextmenu"), n.removeAttribute("load"), n.removeAttribute("click"), n.addEventListener("load", A), n.addEventListener("click", tt);
+  async function dm5() {
+    await waitForImages(), _uf_disable_nocontextmenu(2, "#cp_image2, #cp_image, #cp_img, #showimage, #cp_funtb, .cp_tbimg, .view_bt, #showimage *"), imgElements.forEach((img) => {
+      let el = img;
+      el.removeAttribute("oncontextmenu"), el.removeAttribute("load"), el.removeAttribute("click"), el.addEventListener("load", updateImageStyles), el.addEventListener("click", handleImageClick);
     });
-    let t = f[0];
-    await nt(t).catch(() => {}), A(), setTimeout(x, 300);
+    let first = imgElements[0];
+    await getImageSize(first).catch(() => {}), updateImageStyles(), setTimeout(emitResize, 300);
   }
 
   // src/dm5_sc/index.ts
+  initDm5Cookies();
   if (document.querySelector("#checkAdult"))
     document.querySelector("#checkAdult").click();
   else if (window.location.pathname?.match(/-end\//))
@@ -554,112 +592,112 @@
 			}
 		</style>
 	`);
-    let t = document.querySelector("#txtKeywords")?.value?.trim().toLowerCase(), i = R(200, () => {
-      document.querySelectorAll(".mh-list .mh-item, .mh-list .mh-itme-top, #sub-manga-1 li").forEach((e) => {
-        let r = e.querySelector(".zl a"), o = e.querySelector(".chapter a");
-        if (e.querySelectorAll("a").forEach((s) => {
-          s.target = "_blank";
-        }), r && r?.textContent?.trim() === o?.textContent?.trim())
-          e.classList.add("uf-mh-item-same");
-        if (t) {
-          if (e.textContent.trim().toLowerCase().includes(t))
-            e.classList.add("uf-mh-item-matched");
+    let txtKeywords = document.querySelector("#txtKeywords")?.value?.trim().toLowerCase(), fnLink = debounce(200, () => {
+      document.querySelectorAll(".mh-list .mh-item, .mh-list .mh-itme-top, #sub-manga-1 li").forEach((mh) => {
+        let a01 = mh.querySelector(".zl a"), a02 = mh.querySelector(".chapter a");
+        if (mh.querySelectorAll("a").forEach((a) => {
+          a.target = "_blank";
+        }), a01 && a01?.textContent?.trim() === a02?.textContent?.trim())
+          mh.classList.add("uf-mh-item-same");
+        if (txtKeywords) {
+          if (mh.textContent.trim().toLowerCase().includes(txtKeywords))
+            mh.classList.add("uf-mh-item-matched");
         }
       });
     });
     requestAnimationFrame(() => {
-      i();
-      let n = document.querySelector(".banner_detail_form");
-      if (n) {
-        for (let a of n.querySelectorAll(".info .subtitle a")) {
-          let c = a.getAttribute("href");
-          if (c?.includes("htmlurlencode"))
-            c = c.replace(/(?:%3C|<)%htmlurlencode\((.+)\)%(?:>|%3E)/ig, (d, l) => encodeURIComponent(l)), a.setAttribute("href", c);
-          a.target = "_blank";
+      fnLink();
+      let manhua_detail_area = document.querySelector(".banner_detail_form");
+      if (manhua_detail_area) {
+        for (let _a of manhua_detail_area.querySelectorAll(".info .subtitle a")) {
+          let href = _a.getAttribute("href");
+          if (href?.includes("htmlurlencode"))
+            href = href.replace(/(?:%3C|<)%htmlurlencode\((.+)\)%(?:>|%3E)/ig, (_m, p1) => encodeURIComponent(p1)), _a.setAttribute("href", href);
+          _a.target = "_blank";
         }
-        let o = n.querySelector(".info .bottom .btn-2"), s = o?.getAttribute("href")?.replace(/-p(\d+)([\\\/]?)$/, (a, c, d) => (o.textContent += ` - 第 ${c} 页`, d));
-        if (s)
-          for (let a of document.querySelectorAll(".view-comment .view-win-list li")) {
-            let c = a.querySelector("a");
-            if (c.href?.includes(s))
-              a.classList.add("uf-mh-item-last-read"), c.classList.add("active");
+        let _a_read = manhua_detail_area.querySelector(".info .bottom .btn-2"), _a_read_href = _a_read?.getAttribute("href")?.replace(/-p(\d+)([\\\/]?)$/, (_0, _1, _2) => (_a_read.textContent += ` - 第 ${_1} 页`, _2));
+        if (_a_read_href)
+          for (let _li of document.querySelectorAll(".view-comment .view-win-list li")) {
+            let _a = _li.querySelector("a");
+            if (_a.href?.includes(_a_read_href))
+              _li.classList.add("uf-mh-item-last-read"), _a.classList.add("active");
           }
       }
-      let e = new MutationObserver(() => {
-        i();
-      }), r = document.querySelector("div.box-body");
-      if (r)
-        e.observe(r, {
+      let observer = new MutationObserver(() => {
+        fnLink();
+      }), target = document.querySelector("div.box-body");
+      if (target)
+        observer.observe(target, {
           childList: !0,
           subtree: !0
         });
-    }), window.addEventListener("keydown", (n) => {
-      let e = n.keyCode || n.which, r = null;
-      switch (e) {
+    }), window.addEventListener("keydown", (event) => {
+      let key = event.keyCode || event.which, _a = null;
+      switch (key) {
         case 33 /* PageUp */:
         case 37 /* Left */:
-          let o = document.querySelector("#search_fy a + .current");
-          if (o) {
-            let s = o.previousElementSibling;
-            while (s && s.tagName !== "A")
-              s = s.previousElementSibling;
-            if (s.tagName === "A")
-              r = s;
+          let el = document.querySelector("#search_fy a + .current");
+          if (el) {
+            let prevA = el.previousElementSibling;
+            while (prevA && prevA.tagName !== "A")
+              prevA = prevA.previousElementSibling;
+            if (prevA.tagName === "A")
+              _a = prevA;
           }
-          if (!r) {
-            r = null;
-            for (let s of document.querySelectorAll(".page-pagination a")) {
-              if (s.classList.contains("active"))
+          if (!_a) {
+            _a = null;
+            for (let node of document.querySelectorAll(".page-pagination a")) {
+              if (node.classList.contains("active"))
                 break;
-              r = s;
+              _a = node;
             }
           }
-          if (r)
-            b(n), r.click();
+          if (_a)
+            _uf_done(event), _a.click();
           break;
         case 34 /* PageDown */:
         case 39 /* Right */:
-          if (r = document.querySelector("#search_fy .current + a, .page-pagination li:has(a.active) + li a"), r)
-            b(n), r.click();
+          if (_a = document.querySelector("#search_fy .current + a, .page-pagination li:has(a.active) + li a"), _a)
+            _uf_done(event), _a.click();
           break;
       }
     });
   } else if (!document.querySelector("body.vPage") && !document.querySelector("#showimage"))
     ;
   else {
-    B(), document.head.insertAdjacentHTML("beforeend", `
+    ensurePageIndicator(), document.head.insertAdjacentHTML("beforeend", `
 		<style>
 			.rightToolBar { opacity: 0.1; }
 			.rightToolBar:hover { opacity: 1; }
 		</style>
-	`), window.addEventListener("resize", x), window.addEventListener("load", () => void M()), window.addEventListener("domcontentloaded", x), window.addEventListener("keydown", (n) => {
-      G(n);
+	`), window.addEventListener("resize", emitResize), window.addEventListener("load", () => void dm5()), window.addEventListener("domcontentloaded", emitResize), window.addEventListener("keydown", (event) => {
+      handleKeydown(event);
     });
-    let t = new MutationObserver((n) => {
-      let e = !1;
-      for (let r of n) {
-        if (r.type === "childList") {
-          for (let o of r.addedNodes)
-            if (o.nodeType === Node.ELEMENT_NODE) {
-              if (o.id === "cp_image" || o.tagName === "IMG" || o.querySelector?.("#cp_image")) {
-                e = !0;
+    let showimageObserver = new MutationObserver((mutations) => {
+      let hasImageChanges = !1;
+      for (let mutation of mutations) {
+        if (mutation.type === "childList") {
+          for (let node of mutation.addedNodes)
+            if (node.nodeType === Node.ELEMENT_NODE) {
+              if (node.id === "cp_image" || node.tagName === "IMG" || node.querySelector?.("#cp_image")) {
+                hasImageChanges = !0;
                 break;
               }
             }
         }
-        if (e)
+        if (hasImageChanges)
           break;
       }
-      if (e)
-        M(), setTimeout(x, 300);
-    }), i = document.querySelector("#showimage");
-    if (i)
-      t.observe(i, {
+      if (hasImageChanges)
+        dm5(), setTimeout(emitResize, 300);
+    }), showimage = document.querySelector("#showimage");
+    if (showimage)
+      showimageObserver.observe(showimage, {
         childList: !0,
         subtree: !0
       });
-    v(document.body, p.body, p.bg_dark), requestAnimationFrame(() => {
-      v(document.body, p.body, p.bg_dark), T.width = P().width, console.log("scrollbar size:", T), W(), H(2, "#cp_image2, #cp_image, #cp_img, #showimage, #cp_funtb, .cp_tbimg, .view_bt, #showimage *"), M(), A(), setTimeout(x, 300);
+    applyStyles(document.body, comic_style.body, comic_style.bg_dark), requestAnimationFrame(() => {
+      applyStyles(document.body, comic_style.body, comic_style.bg_dark), scrollSize.width = getScrollbarSize().width, console.log("scrollbar size:", scrollSize), minHeightView(), _uf_disable_nocontextmenu(2, "#cp_image2, #cp_image, #cp_img, #showimage, #cp_funtb, .cp_tbimg, .view_bt, #showimage *"), dm5(), updateImageStyles(), setTimeout(emitResize, 300);
     });
   }
 })();

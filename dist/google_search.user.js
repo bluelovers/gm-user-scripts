@@ -13,45 +13,47 @@
 // @grant       unsafeWindow
 // ==/UserScript==
 (() => {
-  // src/lib/dom.ts
-  function c(t, i = document) {
-    let n = [];
-    return i.querySelectorAll(t).forEach((r) => {
-      let e = r.getAttribute("href");
-      if (e && !e.startsWith("javascript:") && !e.startsWith("#") && e !== "")
-        r.target = "_blank", n.push(r);
-    }), n;
+  // src/lib/dom/dom.ts
+  function filterLinks(selectors, root = document) {
+    let links = [];
+    if (typeof selectors !== "string")
+      selectors = selectors.join(", ");
+    return root.querySelectorAll(selectors).forEach((a) => {
+      let href = a.getAttribute("href");
+      if (href && !href.startsWith("javascript:") && !href.startsWith("#") && href !== "")
+        a.target = "_blank", links.push(a);
+    }), links;
   }
 
   // src/google_search/index.ts
-  var o = new URL(window.location.href), h = o.hostname, d = o.pathname;
-  if (!h.match(/\.google\./) || !d.match(/\/blank\.html/) && !d.match(/\/search/))
+  var url = new URL(window.location.href), host = url.hostname, path = url.pathname;
+  if (!host.match(/\.google\./) || !path.match(/\/blank\.html/) && !path.match(/\/search/))
     ;
   else if (!document.querySelector("body#gsr"))
     ;
   else
-    l();
-  function l() {
-    c([
+    initSearchTweak();
+  function initSearchTweak() {
+    filterLinks([
       "#ires .g h3 a",
       "#ires .g .s .th a",
       "._qgd a",
       "#topstuff .gl a"
-    ].join(", ")), f(), y();
+    ]), addSearchFilters(), addSearchBarTranslate();
   }
-  function f() {
-    let t = document.querySelector("#topstuff .std.card-section") ?? document.querySelector("#taw > div:nth-child(1)") ?? document.querySelector("#ucs");
-    if (!t)
+  function addSearchFilters() {
+    let area = document.querySelector("#topstuff .std.card-section") ?? document.querySelector("#taw > div:nth-child(1)") ?? document.querySelector("#ucs");
+    if (!area)
       return;
-    let i = document.createElement("div");
-    i.style.marginTop = "0.5em", t.appendChild(i);
-    let n = document.createElement("a"), r = o.search.replace(/\&(?:tbs|lr)=[^&]*($|\&|\#)/ig, "$1");
-    if (n.href = o.pathname + "?" + r + "&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW", n.innerHTML = "只顯示<em>中文</em>搜尋結果。", i.appendChild(n), h !== "www.google.co.jp") {
-      let e = document.createElement("a"), a = o.search.replace(/\&(?:tbs|lr|hl)=[^&]*($|\&|\#)/ig, "$1");
-      e.href = "https://www.google.co.jp" + o.pathname + "?" + a + "&hl=ja", e.innerHTML = "以<em>日本</em>作為搜尋。", i.appendChild(e);
+    let container = document.createElement("div");
+    container.style.marginTop = "0.5em", area.appendChild(container);
+    let zhLink = document.createElement("a"), cleanQuery = url.search.replace(/\&(?:tbs|lr)=[^&]*($|\&|\#)/ig, "$1");
+    if (zhLink.href = url.pathname + "?" + cleanQuery + "&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW", zhLink.innerHTML = "只顯示<em>中文</em>搜尋結果。", container.appendChild(zhLink), host !== "www.google.co.jp") {
+      let jpLink = document.createElement("a"), jpQuery = url.search.replace(/\&(?:tbs|lr|hl)=[^&]*($|\&|\#)/ig, "$1");
+      jpLink.href = "https://www.google.co.jp" + url.pathname + "?" + jpQuery + "&hl=ja", jpLink.innerHTML = "以<em>日本</em>作為搜尋。", container.appendChild(jpLink);
     }
   }
-  var u = {
+  var catalogs = {
     ja: {
       messages: {
         translate: "翻訳"
@@ -63,31 +65,31 @@
       }
     }
   };
-  function g() {
-    let t = h.split(".");
-    if (t.length >= 2)
-      return t.slice(-2).join(".");
-    return h;
+  function getDomain() {
+    let parts = host.split(".");
+    if (parts.length >= 2)
+      return parts.slice(-2).join(".");
+    return host;
   }
-  function m(t, i) {
-    return `https://translate.${g()}/#auto/${i}/${t}`;
+  function translateLink(text, lang) {
+    return `https://translate.${getDomain()}/#auto/${lang}/${text}`;
   }
-  function p(t) {
-    return u[t]?.messages.translate ?? u["zh-TW"].messages.translate;
+  function getTranslateText(lang) {
+    return catalogs[lang]?.messages.translate ?? catalogs["zh-TW"].messages.translate;
   }
-  function y() {
-    let t = document.querySelector("#hdtb-msb-vis");
-    if (!t)
+  function addSearchBarTranslate() {
+    let area = document.querySelector("#hdtb-msb-vis");
+    if (!area)
       return;
-    let n = document.querySelector("#lst-ib")?.value ?? "";
-    if (!n)
+    let keyword = document.querySelector("#lst-ib")?.value ?? "";
+    if (!keyword)
       return;
-    let r = document.documentElement.lang || "zh-TW", e = t.querySelector(".hdtb-mitem.hdtb-imb");
-    if (!e)
+    let lang = document.documentElement.lang || "zh-TW", templateItem = area.querySelector(".hdtb-mitem.hdtb-imb");
+    if (!templateItem)
       return;
-    let a = e.cloneNode(!0), s = a.querySelector("a.q");
-    if (s)
-      s.setAttribute("href", m(n, r)), s.textContent = p(r);
-    t.appendChild(a);
+    let clonedItem = templateItem.cloneNode(!0), link = clonedItem.querySelector("a.q");
+    if (link)
+      link.setAttribute("href", translateLink(keyword, lang)), link.textContent = getTranslateText(lang);
+    area.appendChild(clonedItem);
   }
 })();
