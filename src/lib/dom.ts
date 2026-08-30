@@ -174,3 +174,183 @@ export function applyStyles(element: any, ...styles: Array<Record<string, string
 
 	return element;
 }
+
+/**
+ * 注入一段 CSS 到頁面（對應 Greasemonkey 的 GM_addStyle）
+ */
+export function GM_addStyle(css: string): void
+{
+	const style = document.createElement('style');
+	style.textContent = css;
+	(document.head || document.documentElement).appendChild(style);
+}
+
+/**
+ * 將元素滾動至視窗內可見位置
+ */
+export function scrollToElement(element: any): void
+{
+	if (!element)
+	{
+		return;
+	}
+
+	const list = toList(element);
+	let target: any = null;
+
+	for (const el of list)
+	{
+		if (isVisible(el))
+		{
+			target = el;
+			break;
+		}
+	}
+
+	if (!target)
+	{
+		target = list[0];
+	}
+
+	if (target)
+	{
+		target.scrollIntoView({ behavior: 'instant', block: 'start' });
+	}
+}
+
+/**
+ * 計算圖片比例
+ */
+function calc_scale(width: number, height: number): number
+{
+	return width / height;
+}
+
+/**
+ * 調整圖片尺寸以適應容器 / 視窗
+ *
+ * @param elem      圖片元素或集合
+ * @param area      容器元素，或 true 表示以元素自身為基準，未帶入時視為 window
+ * @param force     強制縮放模式（>1 表示依寬高比鋪滿容器）
+ * @param scrollsize 捲軸尺寸（可帶 { width, height } 或 { width: 'auto' } 等）
+ */
+export function _uf_fixsize2(elem: any, area?: any, force?: number, scrollsize?: any): any
+{
+	let ok: any;
+
+	force = force || 0;
+
+	if (area === true || area === elem)
+	{
+		scrollsize = null;
+		ok = true;
+	}
+	else if (area)
+	{
+		ok = area;
+	}
+	else
+	{
+		ok = window;
+	}
+
+	if (!scrollsize || ok === true || (scrollsize.width === undefined && scrollsize.height === undefined) || (!scrollsize.width && !scrollsize.height))
+	{
+		scrollsize = null;
+	}
+	else
+	{
+		if (scrollsize === 'auto')
+		{
+			scrollsize = { width: 'auto', height: 'auto' };
+		}
+
+		scrollsize.width = scrollsize.width || 0;
+		scrollsize.height = scrollsize.height || 0;
+	}
+
+	toList(elem).forEach((element: any) =>
+	{
+		if (!(element instanceof HTMLElement))
+		{
+			return;
+		}
+
+		const img = element as HTMLImageElement;
+		let container = ok === true ? element : (ok instanceof HTMLElement ? ok : window);
+
+		let w = img.naturalWidth || img.width;
+		let h = img.naturalHeight || img.height;
+
+		let w2: number, h2: number;
+
+		if (container === window)
+		{
+			w2 = window.innerWidth;
+			h2 = window.innerHeight;
+		}
+		else
+		{
+			const c = container as HTMLElement;
+			w2 = c.offsetWidth;
+			h2 = c.offsetHeight;
+		}
+
+		if (scrollsize)
+		{
+			if (container === window)
+			{
+				w2 = scrollsize.width === 'auto' ? window.innerWidth : w2 - scrollsize.width;
+				h2 = scrollsize.height === 'auto' ? window.innerHeight : h2 - scrollsize.height;
+			}
+			else
+			{
+				const c = container as HTMLElement;
+				w2 = scrollsize.width === 'auto' ? c.clientWidth : w2 - scrollsize.width;
+				h2 = scrollsize.height === 'auto' ? c.clientHeight : h2 - scrollsize.height;
+			}
+		}
+
+		let w3 = w;
+		let h3 = h;
+
+		if (w > w2)
+		{
+			w3 = w2;
+			h3 = h * (w2 / w);
+
+			if (h3 > h2)
+			{
+				w3 = w3 * (h2 / h3);
+				h3 = h2;
+			}
+		}
+		else if (force > 1)
+		{
+			let scale = calc_scale(w, h);
+			w3 = w2 * scale;
+			h3 = h2;
+		}
+		else if (force || (h > h2))
+		{
+			w3 = w * calc_scale(h2, h);
+			h3 = h2;
+
+			if (w3 > w2)
+			{
+				w3 = w2;
+				h3 = h * calc_scale(w2, w);
+			}
+		}
+
+		element.style.width = `${w3}px`;
+		element.style.height = `${h3}px`;
+
+		element.dataset.naturalWidth = String(w);
+		element.dataset.naturalHeight = String(h);
+		element.dataset.width = String(w3);
+		element.dataset.height = String(h3);
+	});
+
+	return elem;
+}

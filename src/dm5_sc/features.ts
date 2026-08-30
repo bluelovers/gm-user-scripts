@@ -1,4 +1,4 @@
-import { applyStyles, firstListValue, isVisible } from '../lib/dom.js';
+import { applyStyles, firstListValue, isVisible, scrollToElement, _uf_fixsize2 } from '../lib/dom.js';
 import { lazyUnsafeWindow, throttle, _uf_done } from '../lib/event.js';
 import { _uf_disable_nocontextmenu } from '../lib/disable.js';
 import keycodes from 'keycodes';
@@ -66,38 +66,6 @@ function _getAnchorID(): string
 }
 
 /**
- * 滾動到指定元素
- */
-export function scrollToElement(element: any): void
-{
-	if (element)
-	{
-		const list = Array.from(element instanceof NodeList || Array.isArray(element) ? element as ArrayLike<any> : [element]);
-		let target: any = null;
-
-		for (const el of list)
-		{
-			if (isVisible(el))
-			{
-				target = el;
-				break;
-			}
-		}
-
-		if (!target)
-		{
-			target = list[0];
-		}
-
-		if (target)
-		{
-			console.log('scrollToElement', target, target.getBoundingClientRect?.());
-			target.scrollIntoView({ behavior: 'instant', block: 'start' });
-		}
-	}
-}
-
-/**
  * 滾動到當前圖片視圖
  */
 export function scrollToImage(): void
@@ -113,139 +81,6 @@ export function scrollToImage(): void
 	console.log('scrollToImage', target, window.scrollX, window.scrollY, document.querySelector(`#showimage`));
 
 	scrollToElement(target);
-}
-
-/**
- * 計算圖片比例
- */
-function calc_scale(width: number, height: number): number
-{
-	return width / height;
-}
-
-/**
- * 調整圖片尺寸以適應容器
- */
-function _uf_fixsize2(elem: any, area: any, force: number, scrollsize: any): any
-{
-	let ok: any;
-
-	if (area === true || area === elem)
-	{
-		scrollsize = null;
-		ok = true;
-	}
-	else if (area)
-	{
-		ok = area;
-	}
-	else
-	{
-		ok = window;
-	}
-
-	if (!scrollsize || ok === true || (scrollsize.width === undefined && scrollsize.height === undefined) || (!scrollsize.width && !scrollsize.height))
-	{
-		scrollsize = null;
-	}
-	else
-	{
-		if (scrollsize === 'auto')
-		{
-			scrollsize = { width: 'auto', height: 'auto' };
-		}
-
-		scrollsize.width = scrollsize.width || 0;
-		scrollsize.height = scrollsize.height || 0;
-	}
-
-	Array.from(elem).forEach((element: any) =>
-	{
-		if (!(element instanceof HTMLElement))
-		{
-			return;
-		}
-
-		let container = ok === true ? element : (ok instanceof HTMLElement ? ok : window);
-
-		// @ts-ignore
-		let w = element.naturalWidth || element.width;
-		// @ts-ignore
-		let h = element.naturalHeight || element.height;
-
-		let w2: number, h2: number;
-
-		if (container === window)
-		{
-			w2 = window.innerWidth;
-			h2 = window.innerHeight;
-		}
-		else
-		{
-			// @ts-ignore
-			w2 = container.offsetWidth;
-			// @ts-ignore
-			h2 = container.offsetHeight;
-		}
-
-		if (scrollsize)
-		{
-			if (container === window)
-			{
-				w2 = scrollsize.width === 'auto' ? window.innerWidth : w2 - scrollsize.width;
-				h2 = scrollsize.height === 'auto' ? window.innerHeight : h2 - scrollsize.height;
-			}
-			else
-			{
-				// @ts-ignore
-				w2 = scrollsize.width === 'auto' ? container.clientWidth : w2 - scrollsize.width;
-				// @ts-ignore
-				h2 = scrollsize.height === 'auto' ? container.clientHeight : h2 - scrollsize.height;
-			}
-		}
-
-		let w3 = w;
-		let h3 = h;
-
-		if (w > w2)
-		{
-			w3 = w2;
-			h3 = h * (w2 / w);
-
-			if (h3 > h2)
-			{
-				w3 = w3 * (h2 / h3);
-				h3 = h2;
-			}
-		}
-		else if (force > 1)
-		{
-			let scale = calc_scale(w, h);
-			w3 = w2 * scale;
-			h3 = h2;
-		}
-		else if (force || (h > h2))
-		{
-			w3 = w * calc_scale(h2, h);
-			h3 = h2;
-
-			if (w3 > w2)
-			{
-				w3 = w2;
-				h3 = h * calc_scale(w2, w);
-			}
-		}
-
-		element.style.width = `${w3}px`;
-		element.style.height = `${h3}px`;
-
-		element.dataset.naturalWidth = w;
-		element.dataset.naturalHeight = h;
-		element.dataset.width = w3;
-		element.dataset.height = h3;
-	});
-
-	return elem;
 }
 
 /**
