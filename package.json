@@ -4,11 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pretest": "node --run test:tsc",
+    "test": "dotenv --override -- bun test",
     "test:tsc": "dotenv --override -- tsc --noEmit & echo typescheck completed",
     "prebuild": "node --run test:tsc",
-    "build": "bun run build.ts",
-    "ncu": "yarn-tool ncu -u",
-    "sort-package-json": "yarn-tool sort"
+    "build": "dotenv --override -- bun run build.ts",
+    "ncu": "dotenv --override -- yarn-tool ncu -u",
+    "sort-package-json": "dotenv --override -- yarn-tool sort"
   },
   "dependencies": {
     "keycodes": "^1.0.0",

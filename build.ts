@@ -1,9 +1,7 @@
-import { resolve, dirname, basename } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { pathInsideDirectory } from 'path-in-dir';
-import { pathIsSame } from 'path-is-same';
+import { resolve } from 'node:path';
 import { buildAll, buildOne, IBuildOptions } from './src/build-core';
-import { __DIST, __ROOT, __SRC, __TEST_TEMP, __TEST_FIXTURE } from './__root';
+import { parseTargetArg, validatePaths } from './src/build-paths';
+import { __DIST, __ROOT, __SRC } from './__root';
 
 interface IParsedArgs extends IBuildOptions
 {
@@ -21,36 +19,6 @@ function requireArg(args: string[], i: number, flag: string): string
 	}
 
 	return val;
-}
-
-function isAllowedPath(input: string, { exactDirs, prefixDirs }: { exactDirs?: readonly string[]; prefixDirs?: readonly string[] }): boolean
-{
-	if (exactDirs?.some(dir => pathIsSame(input, dir)))
-	{
-		return true;
-	}
-
-	if (prefixDirs?.some(dir => pathInsideDirectory(input, dir)))
-	{
-		return true;
-	}
-
-	return false;
-}
-
-function validatePaths(srcDir: string, distDir: string): void
-{
-	if (pathInsideDirectory(srcDir, __ROOT)
-		&& !isAllowedPath(srcDir, { exactDirs: [__SRC], prefixDirs: [__TEST_TEMP, __TEST_FIXTURE] }))
-	{
-		throw new RangeError(`[src] 路徑不允許：${srcDir}\n  專案內只允許 __SRC（精確）、__TEST_TEMP、__TEST_FIXTURE 及其子目錄`);
-	}
-
-	if (pathInsideDirectory(distDir, __ROOT)
-		&& !isAllowedPath(distDir, { exactDirs: [__DIST], prefixDirs: [__TEST_TEMP] }))
-	{
-		throw new RangeError(`[out] 路徑不允許：${distDir}\n  專案內只允許 __DIST（精確）、__TEST_TEMP 及其子目錄`);
-	}
 }
 
 function parseArgs(): IParsedArgs
@@ -85,16 +53,14 @@ function parseArgs(): IParsedArgs
 			// 非選項參數視為要建置的目錄
 			if (!args[i].startsWith('-'))
 			{
-				const target = resolve(args[i]);
-				const targetBase = basename(target);
+				const parsed = parseTargetArg(args[i]);
 
-				// 若是完整路徑（含路徑分隔符），從中取出 srcDir 與目錄名稱
-				if (target !== targetBase)
+				if (parsed.srcDir != null)
 				{
-					srcDir = dirname(target);
+					srcDir = parsed.srcDir;
 				}
 
-				targetName = targetBase;
+				targetName = parsed.targetName;
 			}
 			break;
 		}
