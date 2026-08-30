@@ -211,7 +211,12 @@ export async function buildOne(name: string, options: IBuildOptions): Promise<bo
 		entrypoints: [entry],
 		format: 'iife',
 		target: 'browser',
-		minify: false,
+		minify: {
+			whitespace: false,
+			syntax: true,
+			identifiers: true,
+			keepNames: true,
+		},
 	});
 
 	if (!result.success)
