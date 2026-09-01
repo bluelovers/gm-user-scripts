@@ -5,10 +5,10 @@
 // @author      bluelovers
 // @description Google 搜尋頁面增強：搜尋結果新分頁開啟、中文搜尋篩選、日本搜尋切換、翻譯連結
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=google.com
-// @match       http*://encrypted.google.com/*
-// @match       http*://www.google.co.jp/*
-// @match       http*://*.google.*/blank.html
-// @match       http*://*.google.*/search*
+// @include     http*://encrypted.google.com/*
+// @include     http*://www.google.co.jp/*
+// @include     http*://*.google.*/blank.html
+// @include     http*://*.google.*/search*
 // @exclude     http*://notifications.google.com/*
 // @grant       unsafeWindow
 // ==/UserScript==
@@ -25,6 +25,17 @@
     }), links;
   }
 
+  // src/lib/dom/query-selector.ts
+  function querySelectorSome(selectors, doc) {
+    doc ??= document;
+    for (let selector of selectors) {
+      let element = doc.querySelector(selector);
+      if (element)
+        return element;
+    }
+    return null;
+  }
+
   // src/google_search/index.ts
   var url = new URL(window.location.href), host = url.hostname, path = url.pathname;
   if (!host.match(/\.google\./) || !path.match(/\/blank\.html/) && !path.match(/\/search/))
@@ -35,6 +46,8 @@
     initSearchTweak();
   function initSearchTweak() {
     filterLinks([
+      "#search a h3",
+      "#search a.zReHs",
       "#ires .g h3 a",
       "#ires .g .s .th a",
       "._qgd a",
@@ -42,11 +55,16 @@
     ]), addSearchFilters(), addSearchBarTranslate();
   }
   function addSearchFilters() {
-    let area = document.querySelector("#topstuff .std.card-section") ?? document.querySelector("#taw > div:nth-child(1)") ?? document.querySelector("#ucs");
+    let area = querySelectorSome([
+      "#topstuff .std.card-section",
+      "#topstuff",
+      "#taw > div:nth-child(1)",
+      "#ucs"
+    ]);
     if (!area)
       return;
     let container = document.createElement("div");
-    container.style.marginTop = "0.5em", area.appendChild(container);
+    container.style.marginTop = "0.5em", container.style.marginBottom = "1em", area.appendChild(container);
     let zhLink = document.createElement("a"), cleanQuery = url.search.replace(/\&(?:tbs|lr)=[^&]*($|\&|\#)/ig, "$1");
     if (zhLink.href = url.pathname + "?" + cleanQuery + "&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW", zhLink.innerHTML = "只顯示<em>中文</em>搜尋結果。", container.appendChild(zhLink), host !== "www.google.co.jp") {
       let jpLink = document.createElement("a"), jpQuery = url.search.replace(/\&(?:tbs|lr|hl)=[^&]*($|\&|\#)/ig, "$1");

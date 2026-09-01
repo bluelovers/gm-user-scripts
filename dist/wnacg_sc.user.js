@@ -15,7 +15,7 @@
 (() => {
   // src/lib/dom/dom.ts
   function toList(element) {
-    if (element instanceof NodeList || Array.isArray(element))
+    if (typeof NodeList < "u" && element instanceof NodeList || Array.isArray(element))
       return Array.from(element);
     return [element];
   }
@@ -339,7 +339,7 @@
   function initCookie(name, defaultValue, options) {
     let existing = getCookie(name), resolved = typeof defaultValue === "function" ? defaultValue(existing) : existing !== void 0 ? existing : defaultValue;
     if (resolved === void 0)
-      return existing ?? "";
+      return existing;
     let value = typeof resolved === "string" ? resolved : JSON.stringify(resolved);
     return setCookie(name, value, options), value;
   }

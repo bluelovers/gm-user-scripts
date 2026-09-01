@@ -11,7 +11,7 @@
 (() => {
   // src/lib/dom/dom.ts
   function toList(element) {
-    if (element instanceof NodeList || Array.isArray(element))
+    if (typeof NodeList < "u" && element instanceof NodeList || Array.isArray(element))
       return Array.from(element);
     return [element];
   }
@@ -394,9 +394,14 @@
     let value = typeof resolved === "string" ? resolved : JSON.stringify(resolved);
     return setCookie(name, value, options), value;
   }
+  function deleteCookie(name, options) {
+    setCookie(name, "", { ...options, maxAge: 0 });
+  }
 
   // src/dm5_sc/features.ts
   function initDm5Cookies() {
+    if (getCookie("frombot") !== void 0)
+      deleteCookie("frombot");
     initCookie("isLight", "off"), initCookie("ad-r", "1"), initCookie("show-h-num", "3"), initCookie("isAdult", "1");
   }
   function getImages() {
