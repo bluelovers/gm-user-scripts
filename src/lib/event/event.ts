@@ -219,7 +219,7 @@ export function removeEventListenerAll(
 	...args: any[]
 ): void
 {
-	toList(element).forEach(el =>
+	toList<Node>(element).forEach(el =>
 	{
 		ensurePatched(el);
 

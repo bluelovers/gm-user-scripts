@@ -1,4 +1,5 @@
 import { filterLinks } from '../lib/dom/dom.js';
+import { querySelectorSome } from '../lib/dom/query-selector.js';
 
 // ========================================
 // Google Search Tweak — 搜尋頁面增強
@@ -25,6 +26,10 @@ else
 function initSearchTweak()
 {
 	filterLinks([
+		// 新版選擇器
+		'#search a h3',
+		'#search a.zReHs',
+		// 舊版選擇器（向下相容）
 		'#ires .g h3 a',
 		'#ires .g .s .th a',
 		'._qgd a',
@@ -40,9 +45,12 @@ function initSearchTweak()
 
 function addSearchFilters()
 {
-	const area = document.querySelector('#topstuff .std.card-section')
-		?? document.querySelector('#taw > div:nth-child(1)')
-		?? document.querySelector('#ucs');
+	const area = querySelectorSome([
+		'#topstuff .std.card-section',
+		'#topstuff',
+		'#taw > div:nth-child(1)',
+		'#ucs',
+	]);
 
 	if (!area)
 	{
@@ -51,6 +59,7 @@ function addSearchFilters()
 
 	const container = document.createElement('div');
 	container.style.marginTop = '0.5em';
+	container.style.marginBottom = '1em';
 	area.appendChild(container);
 
 	// 「只顯示中文搜尋結果」連結

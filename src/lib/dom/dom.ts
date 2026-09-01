@@ -16,7 +16,7 @@ export function toList<T>(element: T | T[] | NodeList): T[]
 /**
  * 取得集合中的第一個值
  */
-export function firstListValue<T>(ls: Iterable<T>): T
+export function firstListValue<T>(ls: Iterable<T>): T | undefined
 {
 	for (const el of ls)
 	{

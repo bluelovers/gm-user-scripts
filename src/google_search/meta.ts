@@ -5,7 +5,7 @@ export const metadata: IUserscriptMeta = {
 	name: 'Google Search Tweak',
 	version: '2026-08-31',
 	description: 'Google 搜尋頁面增強：搜尋結果新分頁開啟、中文搜尋篩選、日本搜尋切換、翻譯連結',
-	match: [
+	include: [
 		'http*://encrypted.google.com/*',
 		'http*://www.google.co.jp/*',
 		'http*://*.google.*/blank.html',
