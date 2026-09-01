@@ -124,3 +124,14 @@ export function initCookie<T = string>(
 
 	return value;
 }
+
+/**
+ * 刪除指定名稱的 cookie（設定為立即過期）
+ *
+ * @param name    cookie 名稱
+ * @param options 額外選項（path、domain 等），用於匹配需刪除的 cookie
+ */
+export function deleteCookie(name: string, options?: ICookieOptions): void
+{
+	setCookie(name, '', { ...options, maxAge: 0 });
+}

@@ -3,7 +3,7 @@ import { throttle, _uf_done } from '../lib/event/event.js';
 import { lazyUnsafeWindow } from '../lib/env/window.js';
 import { _uf_disable_nocontextmenu } from '../lib/event/disable.js';
 import { EnumKeyCode } from '../lib/event/keycodes.js';
-import { initCookie } from '../lib/cookie.js';
+import { initCookie, deleteCookie, getCookie } from '../lib/cookie.js';
 
 import { comic_style } from '../lib/style/comic-style.js';
 import { scrollSize } from './styles.js';
@@ -13,7 +13,11 @@ import { scrollSize } from './styles.js';
  */
 export function initDm5Cookies(): void
 {
-	initCookie('isLight', 'off');
+ 	if (getCookie('frombot') !== undefined)
+ 	{
+		deleteCookie('frombot');
+	}
+ 	initCookie('isLight', 'off');
 	initCookie('ad-r', '1');
 	initCookie('show-h-num', '3');
 	initCookie('isAdult', '1');
