@@ -3,20 +3,20 @@ import { ITSValueOrArrayMaybeReadonly } from "ts-type";
 /**
  * 將任意元素 / 集合統一轉為陣列
  */
-export function toList(element: any): any[]
+export function toList<T>(element: T | T[] | NodeList): T[]
 {
-	if (element instanceof NodeList || Array.isArray(element))
+	if (typeof NodeList !== 'undefined' && element instanceof NodeList || Array.isArray(element))
 	{
-		return Array.from(element as ArrayLike<any>);
+		return Array.from(element as ArrayLike<any>) as T[];
 	}
 
-	return [element];
+	return [element as any as T];
 }
 
 /**
  * 取得集合中的第一個值
  */
-export function firstListValue(ls: Iterable<any>): any
+export function firstListValue<T>(ls: Iterable<T>): T
 {
 	for (const el of ls)
 	{
