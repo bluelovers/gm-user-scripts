@@ -1,5 +1,6 @@
 import { filterLinks } from '../lib/dom/dom.js';
 import { querySelectorSome } from '../lib/dom/query-selector.js';
+import { appendQuery } from '../lib/url.js';
 
 // ========================================
 // Google Search Tweak — 搜尋頁面增強
@@ -65,7 +66,7 @@ function addSearchFilters()
 	// 「只顯示中文搜尋結果」連結
 	const zhLink = document.createElement('a');
 	const cleanQuery = url.search.replace(/\&(?:tbs|lr)=[^&]*($|\&|\#)/ig, '$1');
-	zhLink.href = url.pathname + '?' + cleanQuery + '&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW';
+	zhLink.href = appendQuery(url.pathname, cleanQuery) + '&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW';
 	zhLink.innerHTML = '只顯示<em>中文</em>搜尋結果。';
 	container.appendChild(zhLink);
 
@@ -74,7 +75,7 @@ function addSearchFilters()
 	{
 		const jpLink = document.createElement('a');
 		const jpQuery = url.search.replace(/\&(?:tbs|lr|hl)=[^&]*($|\&|\#)/ig, '$1');
-		jpLink.href = 'https://www.google.co.jp' + url.pathname + '?' + jpQuery + '&hl=ja';
+		jpLink.href = 'https://www.google.co.jp' + appendQuery(url.pathname, jpQuery) + '&hl=ja';
 		jpLink.innerHTML = '以<em>日本</em>作為搜尋。';
 		container.appendChild(jpLink);
 	}

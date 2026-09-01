@@ -36,6 +36,13 @@
     return null;
   }
 
+  // src/lib/url.ts
+  function appendQuery(pathname, query) {
+    if (!query?.length)
+      return pathname;
+    return query.startsWith("?") || pathname.endsWith("?") ? pathname + query : pathname + "?" + query;
+  }
+
   // src/google_search/index.ts
   var url = new URL(window.location.href), host = url.hostname, path = url.pathname;
   if (!host.match(/\.google\./) || !path.match(/\/blank\.html/) && !path.match(/\/search/))
@@ -66,9 +73,9 @@
     let container = document.createElement("div");
     container.style.marginTop = "0.5em", container.style.marginBottom = "1em", area.appendChild(container);
     let zhLink = document.createElement("a"), cleanQuery = url.search.replace(/\&(?:tbs|lr)=[^&]*($|\&|\#)/ig, "$1");
-    if (zhLink.href = url.pathname + "?" + cleanQuery + "&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW", zhLink.innerHTML = "只顯示<em>中文</em>搜尋結果。", container.appendChild(zhLink), host !== "www.google.co.jp") {
+    if (zhLink.href = appendQuery(url.pathname, cleanQuery) + "&tbs=lr:lang_1zh-CN%7Clang_1zh-TW&lr=lang_zh-CN%7Clang_zh-TW", zhLink.innerHTML = "只顯示<em>中文</em>搜尋結果。", container.appendChild(zhLink), host !== "www.google.co.jp") {
       let jpLink = document.createElement("a"), jpQuery = url.search.replace(/\&(?:tbs|lr|hl)=[^&]*($|\&|\#)/ig, "$1");
-      jpLink.href = "https://www.google.co.jp" + url.pathname + "?" + jpQuery + "&hl=ja", jpLink.innerHTML = "以<em>日本</em>作為搜尋。", container.appendChild(jpLink);
+      jpLink.href = "https://www.google.co.jp" + appendQuery(url.pathname, jpQuery) + "&hl=ja", jpLink.innerHTML = "以<em>日本</em>作為搜尋。", container.appendChild(jpLink);
     }
   }
   var catalogs = {
