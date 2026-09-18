@@ -119,7 +119,9 @@ else if (window.location.pathname?.match(/comichistory|bookmarker|search|manhua-
 
 			let _a_read = manhua_detail_area.querySelector('.info .bottom .btn-2');
 
-			let _a_read_href = _a_read?.getAttribute('href')
+			let _a_read_href_raw = _a_read?.getAttribute('href');
+
+			let _a_read_href = _a_read_href_raw
 				?.replace(/-p(\d+)([\\\/]?)$/, (_0, _1, _2) =>
 				{
 					_a_read!.textContent += ` - 第 ${_1} 页`;
@@ -129,6 +131,14 @@ else if (window.location.pathname?.match(/comichistory|bookmarker|search|manhua-
 
 			if (_a_read_href)
 			{
+				// 註冊點擊事件：直接以 location 跳轉至 href，避免點擊後隨機跳出廣告
+				_a_read!.addEventListener('click', (event) =>
+				{
+					_uf_done(event);
+
+					window.location.href = _a_read_href_raw!;
+				});
+
 				for (let _li of document.querySelectorAll('.view-comment .view-win-list li'))
 				{
 					let _a = _li.querySelector('a');
