@@ -382,6 +382,29 @@
     }
   };
 
+  // src/wnacg_sc/features/search-box.ts
+  function mainIndexSearchBox() {
+    let filter = document.querySelector(".cc.filter");
+    if (!filter || filter.children.length)
+      return;
+    let search = document.createElement("div");
+    search.className = "search";
+    let form = document.createElement("form");
+    form.id = "album_search q-form", form.action = "/search/", form.method = "get";
+    let inputAppend = document.createElement("div");
+    inputAppend.id = "q-input", inputAppend.className = "input-append";
+    let query = document.createElement("input");
+    query.type = "text", query.name = "q", query.className = "search-query tips ui-autocomplete-input", query.title = "搜索漫畫", query.placeholder = "搜索漫畫", query.autocomplete = "off", inputAppend.appendChild(query);
+    let filterAll = document.createElement("input");
+    filterAll.type = "radio", filterAll.name = "f", filterAll.value = "_all", filterAll.checked = !0, filterAll.style.display = "none", inputAppend.appendChild(filterAll);
+    let sortBy = document.createElement("input");
+    sortBy.name = "s", sortBy.value = "create_time_DESC", sortBy.style.display = "none", inputAppend.appendChild(sortBy);
+    let syn = document.createElement("input");
+    syn.name = "syn", syn.value = "yes", syn.style.display = "none", inputAppend.appendChild(syn);
+    let button = document.createElement("button");
+    button.setAttribute("type", ""), button.setAttribute("name", ""), inputAppend.appendChild(button), form.appendChild(inputAppend), search.appendChild(form), filter.appendChild(search);
+  }
+
   // src/wnacg_sc/features/features.ts
   function adblock() {
     try {
@@ -611,7 +634,7 @@
     let stopClick = (event) => {
       event.stopImmediatePropagation();
     };
-    window.addEventListener("click", stopClick);
+    window.addEventListener("click", stopClick), mainIndexSearchBox();
     let path = window.location.pathname;
     if (path.match(/photos-index(?:-page-\d+)?-aid-(\d+)/)) {
       let firstItem = document.querySelector(".gallary_wrap .gallary_item");

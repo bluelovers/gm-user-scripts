@@ -21,14 +21,30 @@
 		border: 2px solid #e74c3c !important;
 		box-shadow: 0 0 8px rgba(231, 76, 60, 0.45) !important;
 	}
+	.module .content .items .item {
+		/*
+		 * DOM 元素注入 item--completed 樣式後，
+		 * 會產生不明原因的排版破壞，
+		 * 導致無法維持既有的每列 6 項目，
+		 * 所以改用 display: inline-block; 維持行內排版流。
+		 */
+		display: inline-block;
+		float: unset;
+		border-radius: 7px;
+	}
 `;
   function highlightCompletedItems() {
     document.querySelectorAll(".module .content .items .item").forEach((item) => {
       let upinfo = item.querySelector(".upinfo");
       if (!upinfo)
         return;
-      if ((upinfo.textContent?.trim() ?? "").startsWith("全"))
-        item.classList.add("item--completed");
+      if ((upinfo.textContent?.trim() ?? "").startsWith("全")) {
+        let target = item;
+        if (target)
+          target.classList.add("item--completed");
+        else
+          console.warn("未找到掛載樣式的目標元素", item);
+      }
     });
   }
 
