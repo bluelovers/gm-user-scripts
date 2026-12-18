@@ -1,5 +1,5 @@
-/** ArtPlayer 播放器容器選擇器：覆蓋層幾何偵測的對象 */
-const PLAYER_WRAPPER_SELECTOR = '.art-video-player';
+/** ArtPlayer 播放器容器選擇器：覆蓋層幾何偵測的對象，亦為播放頁的識別特徵 */
+export const PLAYER_WRAPPER_SELECTOR = '.art-video-player';
 
 /** 播放器控制區選擇器：定位行為的避讓對象，阻擋區域為這些元素矩形的聯集 */
 const PLAYER_CONTROL_AREA_SELECTORS = ['.art-control-progress', '.art-controls'];
