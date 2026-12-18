@@ -1,3 +1,3 @@
-import { main } from './features.js';
+import { main } from './features/features.js';
 
 main();

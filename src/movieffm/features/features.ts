@@ -1,4 +1,4 @@
-import { GM_addStyle } from '../lib/dom/dom.js';
+import { GM_addStyle } from '../../lib/dom/dom.js';
 
 /**
  * 已完結動漫項目的邊框樣式
