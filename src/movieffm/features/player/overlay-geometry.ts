@@ -1,7 +1,7 @@
 /** ArtPlayer 播放器容器選擇器：覆蓋層幾何偵測的對象 */
 const PLAYER_WRAPPER_SELECTOR = '.art-video-player';
 
-/** 播放器控制區選擇器：勾選控制項的避讓對象，阻擋區域為這些元素矩形的聯集 */
+/** 播放器控制區選擇器：定位行為的避讓對象，阻擋區域為這些元素矩形的聯集 */
 const PLAYER_CONTROL_AREA_SELECTORS = ['.art-control-progress', '.art-controls'];
 
 /** 覆蓋層幾何狀態的輪詢檢查間隔（毫秒）：涵蓋視窗縮放與播放器容器重建 */
@@ -14,7 +14,7 @@ const OVERLAY_DEFAULT_BOTTOM_PX = 16;
 const OVERLAY_AVOID_MARGIN_PX = 16;
 
 /** 矩形邊界：以視窗座標表示的上下左右範圍 */
-type RectBounds = {
+export type RectBounds = {
 	/** 左邊界 */
 	left: number;
 
@@ -28,34 +28,52 @@ type RectBounds = {
 	bottom: number;
 };
 
-/** 覆蓋層幾何行為：依幾何條件套用或還原樣式的行為函式 */
-type OverlayGeometryBehavior = (overlay: HTMLElement) => void;
+/** 指標座標狀態：覆蓋層行為據此判斷指標是否懸停於其範圍內 */
+export type OverlayPointerState = {
+	/** 是否已取得指標座標（頁面尚未移動過指標時為 false） */
+	hasPosition: boolean;
 
-/**
- * 覆蓋層幾何行為控制器的對外操作：
- * 登記時決定具體行為——自動切換下一集勾選控制項採右下角偏移定位，
- * 集數資訊面板採透明自動隱藏。
- */
-export interface OverlayGeometryController
+	/** 最後一次指標的水平座標 */
+	x: number;
+
+	/** 最後一次指標的垂直座標 */
+	y: number;
+};
+
+/** 覆蓋層狀態套用行為：依幾何條件寫入或還原覆蓋層樣式 */
+export type OverlayStateBehavior = (overlay: HTMLElement, pointer: OverlayPointerState) => void;
+
+/** 覆蓋層狀態解除時的還原行為：清除該行為寫入的樣式 */
+export type OverlayStateReset = (overlay: HTMLElement) => void;
+
+/** 已登記的覆蓋層狀態行為：同一元素可同時掛載多種行為（如定位與顯示狀態） */
+interface OverlayStateRegistration
 {
-	/** 登記覆蓋層為自動隱藏行為（與播放器矩形重疊時透明化、指針移入才顯示） */
+	/** 狀態套用函式：以函式身份識別行為 */
+	apply: OverlayStateBehavior;
+
+	/** 行為解除時的樣式還原函式 */
+	reset: OverlayStateReset;
+}
+
+/** 覆蓋層定位控制器的對外操作 */
+export interface OverlayPlacementController
+{
+	/** 登記覆蓋層為偏移定位行為：預設右下角，與播放器控制區重疊時上移避開 */
 	register(element: HTMLElement): void;
 
-	/** 登記覆蓋層為偏移定位行為：預設右下角，與播放器控制區重疊時上移避開 */
-	registerRepositionUp(element: HTMLElement): void;
-
-	/** 取消登記覆蓋層並還原其預設樣式 */
+	/** 解除登記並還原覆蓋層的底部偏移 */
 	unregister(element: HTMLElement): void;
 }
 
 /** 判斷兩個矩形是否重疊 */
-function rectsOverlap(a: RectBounds, b: RectBounds): boolean
+export function rectsOverlap(a: RectBounds, b: RectBounds): boolean
 {
 	return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 /** 取得播放器容器矩形：容器可能重建，故每次重新查詢 */
-function getPlayerRect(): RectBounds | null
+export function getPlayerRect(): RectBounds | null
 {
 	const player = document.querySelector(PLAYER_WRAPPER_SELECTOR);
 
@@ -119,8 +137,8 @@ function getOverlayRectAtBottom(overlay: HTMLElement, bottomPx: number): RectBou
 	};
 }
 
-/** 已登記的覆蓋層：元素 → 對應的幾何行為函式 */
-const registeredOverlays = new Map<HTMLElement, OverlayGeometryBehavior>();
+/** 已登記的覆蓋層狀態行為：元素 → 其掛載的行為清單 */
+const registeredOverlays = new Map<HTMLElement, OverlayStateRegistration[]>();
 
 let lastPointerX = 0;
 let lastPointerY = 0;
@@ -128,64 +146,31 @@ let hasPointerPosition = false;
 let isWatching = false;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-/** 判斷指針座標是否位於元素範圍內 */
-function pointerIsInside(element: HTMLElement, x: number, y: number): boolean
+/** 取得目前指標座標狀態：供各覆蓋層行為判斷懸停 */
+function getOverlayPointerState(): OverlayPointerState
 {
-	const rect = element.getBoundingClientRect();
-
-	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+	return {
+		hasPosition: hasPointerPosition,
+		x: lastPointerX,
+		y: lastPointerY,
+	};
 }
 
-/** 勾選控制項定位行為：預設右下角；與播放器控制區重疊時上移避開（偏移量由幾何計算） */
-function applyCheckboxPlacement(overlay: HTMLElement): void
-{
-	const controlAreaRect = getPlayerControlAreaRect();
-	const defaultRect = getOverlayRectAtBottom(overlay, OVERLAY_DEFAULT_BOTTOM_PX);
-
-	if (controlAreaRect && rectsOverlap(defaultRect, controlAreaRect))
-	{
-		overlay.style.bottom = (window.innerHeight - controlAreaRect.top + OVERLAY_AVOID_MARGIN_PX) + 'px';
-	}
-	else
-	{
-		overlay.style.bottom = OVERLAY_DEFAULT_BOTTOM_PX + 'px';
-	}
-}
-
-/** 資訊面板自動隱藏行為：與播放器矩形重疊時透明化，指針移入範圍內才顯示 */
-function applyInfoPanelAutoHide(overlay: HTMLElement): void
-{
-	const playerRect = getPlayerRect();
-	const overlayRect = overlay.getBoundingClientRect();
-	const isBlocked = playerRect !== null && rectsOverlap(playerRect, overlayRect);
-
-	if (!isBlocked)
-	{
-		overlay.style.opacity = '';
-		overlay.style.pointerEvents = '';
-	}
-	else if (hasPointerPosition && pointerIsInside(overlay, lastPointerX, lastPointerY))
-	{
-		overlay.style.opacity = '1';
-		overlay.style.pointerEvents = 'auto';
-	}
-	else
-	{
-		overlay.style.opacity = '0';
-		overlay.style.pointerEvents = 'none';
-	}
-}
-
-/** 依各覆蓋層登記時的行為函式重新套用幾何狀態 */
+/** 依各覆蓋層掛載的行為重新套用幾何狀態 */
 function refreshAllOverlays(): void
 {
-	registeredOverlays.forEach((applyFn, element) =>
+	const pointer = getOverlayPointerState();
+
+	registeredOverlays.forEach((registrations, element) =>
 	{
-		applyFn(element);
+		registrations.forEach((entry) =>
+		{
+			entry.apply(element, pointer);
+		});
 	});
 }
 
-/** 指針移動時記錄座標並立即套用，讓自動隱藏覆蓋層能即時回應懸停 */
+/** 指標移動時記錄座標並立即套用，讓隱藏中的覆蓋層能即時回應懸停 */
 function handlePointerMove(event: MouseEvent): void
 {
 	lastPointerX = event.clientX;
@@ -194,7 +179,7 @@ function handlePointerMove(event: MouseEvent): void
 	refreshAllOverlays();
 }
 
-/** 開始監聽：無任何登記覆蓋層時不會啟動，全部解除後即停止 */
+/** 開始監聽：無任何掛載行為時不會啟動，全部解除後即停止 */
 function startWatching(): void
 {
 	if (isWatching)
@@ -207,7 +192,7 @@ function startWatching(): void
 	pollTimer = setInterval(refreshAllOverlays, OVERLAY_GEOMETRY_POLL_INTERVAL_MS);
 }
 
-/** 停止監聽並清除指針座標狀態 */
+/** 停止監聽並清除指標座標狀態 */
 function stopWatching(): void
 {
 	if (!isWatching)
@@ -228,35 +213,110 @@ function stopWatching(): void
 }
 
 /**
- * 覆蓋層幾何行為共用控制器（單一事實來源）：
- * 以輪詢檢查覆蓋層幾何狀態，並套用到各登記覆蓋層各自的行為函式；
- * 幾何條件不成立時行為函式還原預設樣式。
+ * 掛載覆蓋層狀態行為：同一元素可掛載多種行為，行為以函式身份區隔；
+ * 掛載後立即套用一次，使覆蓋層在下一次輪詢前即反映目前幾何狀態。
+ *
+ * @param element - 覆蓋層元素
+ * @param apply - 狀態套用行為
+ * @param reset - 行為解除時的樣式還原
  */
-export const overlayGeometryController: OverlayGeometryController = {
-	register: function registerInfoPanel(element: HTMLElement): void
-	{
-		registeredOverlays.set(element, applyInfoPanelAutoHide);
-		startWatching();
-		refreshAllOverlays();
-	},
+export function watchOverlayState(element: HTMLElement, apply: OverlayStateBehavior, reset: OverlayStateReset): void
+{
+	let registrations = registeredOverlays.get(element);
 
-	registerRepositionUp: function registerCheckboxPlacement(element: HTMLElement): void
+	if (!registrations)
 	{
-		registeredOverlays.set(element, applyCheckboxPlacement);
-		startWatching();
-		refreshAllOverlays();
-	},
+		registrations = [];
+		registeredOverlays.set(element, registrations);
+	}
 
-	unregister: function unregisterOverlay(element: HTMLElement): void
+	/** 同一行為重複掛載時以新還原函式覆寫，避免同一行為套用兩次 */
+	const existing = registrations.findIndex((entry) => entry.apply === apply);
+
+	if (existing === -1)
+	{
+		registrations.push({ apply, reset });
+	}
+	else
+	{
+		registrations[existing] = { apply, reset };
+	}
+
+	startWatching();
+	refreshAllOverlays();
+}
+
+/**
+ * 解除指定的覆蓋層狀態行為：僅還原該行為寫入的樣式，
+ * 同元素其餘行為不受影響；所有行為皆解除後停止輪詢。
+ *
+ * @param element - 覆蓋層元素
+ * @param apply - 掛載時傳入的狀態套用行為
+ */
+export function unwatchOverlayState(element: HTMLElement, apply: OverlayStateBehavior): void
+{
+	const registrations = registeredOverlays.get(element);
+
+	if (!registrations)
+	{
+		return;
+	}
+
+	const registration = registrations.find((entry) => entry.apply === apply);
+
+	if (!registration)
+	{
+		return;
+	}
+
+	registrations.splice(registrations.indexOf(registration), 1);
+	registration.reset(element);
+
+	if (registrations.length === 0)
 	{
 		registeredOverlays.delete(element);
-		element.style.opacity = '';
-		element.style.pointerEvents = '';
-		element.style.bottom = '';
+	}
 
-		if (registeredOverlays.size === 0)
-		{
-			stopWatching();
-		}
+	if (registeredOverlays.size === 0)
+	{
+		stopWatching();
+	}
+}
+
+/** 勾選控制項定位行為：預設右下角；與播放器控制區重疊時上移避開（偏移量由幾何計算） */
+function applyCheckboxPlacement(overlay: HTMLElement): void
+{
+	const controlAreaRect = getPlayerControlAreaRect();
+	const defaultRect = getOverlayRectAtBottom(overlay, OVERLAY_DEFAULT_BOTTOM_PX);
+
+	if (controlAreaRect && rectsOverlap(defaultRect, controlAreaRect))
+	{
+		overlay.style.bottom = (window.innerHeight - controlAreaRect.top + OVERLAY_AVOID_MARGIN_PX) + 'px';
+	}
+	else
+	{
+		overlay.style.bottom = OVERLAY_DEFAULT_BOTTOM_PX + 'px';
+	}
+}
+
+/** 還原定位行為寫入的底部偏移 */
+function resetCheckboxPlacement(overlay: HTMLElement): void
+{
+	overlay.style.bottom = '';
+}
+
+/**
+ * 覆蓋層定位控制器：以輪詢檢查覆蓋層幾何狀態並套用定位，
+ * 幾何條件不成立時還原預設底部偏移。
+ */
+export const overlayPlacementController: OverlayPlacementController = {
+	register: function registerOverlayPlacement(element: HTMLElement): void
+	{
+		watchOverlayState(element, applyCheckboxPlacement, resetCheckboxPlacement);
+	},
+
+	unregister: function unregisterOverlayPlacement(element: HTMLElement): void
+	{
+		unwatchOverlayState(element, applyCheckboxPlacement);
 	},
 };

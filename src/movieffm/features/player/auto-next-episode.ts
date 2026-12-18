@@ -1,6 +1,7 @@
 import { VideoPlaybackState, watchVideoState } from '../video/state.js';
 import { setEpisodeInfoPanelVisible } from './episode-info-panel.js';
-import { overlayGeometryController } from './overlay-geometry.js';
+import { overlayPlacementController } from './overlay-geometry.js';
+import { overlayVisibilityController } from './overlay-visibility.js';
 import { clickEpisodeButtonInActiveGroup, getNextEpisodeIndex } from './source-navigation.js';
 
 /** 自動切換下一集勾選控制項的唯一 ID */
@@ -74,7 +75,10 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	document.body.appendChild(countdownDisplay);
 
 	/** 勾選控制項採右下角偏移定位：與播放器控制區重疊時上移避開（偏移量由幾何計算） */
-	overlayGeometryController.registerRepositionUp(control);
+	overlayPlacementController.register(control);
+
+	/** 與播放器矩形重疊時透明化隱藏，指標移入控制項範圍才顯示 */
+	overlayVisibilityController.register(control);
 
 	/** 隱藏倒數顯示（含取消按鈕）並停止倒數計時器；集數資訊面板讓回位置 */
 	function hideCountdown(): void
@@ -138,7 +142,8 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 		{
 			hideCountdown();
 			disposeWatch();
-			overlayGeometryController.unregister(control);
+			overlayPlacementController.unregister(control);
+			overlayVisibilityController.unregister(control);
 			control.remove();
 			countdownDisplay.remove();
 		},

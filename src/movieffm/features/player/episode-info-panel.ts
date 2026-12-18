@@ -1,4 +1,4 @@
-import { overlayGeometryController } from './overlay-geometry.js';
+import { overlayVisibilityController } from './overlay-visibility.js';
 import {
 	SOURCE_BUTTON_SELECTOR,
 	SOURCE_SELECTED_CLASS,
@@ -112,7 +112,7 @@ export function createEpisodeInfoPanel(): EpisodeInfoPanelHandle | null
 	updateEpisodeInfo();
 
 	/** 資訊面板與播放器矩形重疊時透明化至 0，指針移入才顯示（自動隱藏行為） */
-	overlayGeometryController.register(panel);
+	overlayVisibilityController.register(panel);
 
 	/** 監聽 class 變更：切換片源或集數後資訊隨之更新 */
 	const classObserver = new MutationObserver(updateEpisodeInfo);
@@ -123,7 +123,7 @@ export function createEpisodeInfoPanel(): EpisodeInfoPanelHandle | null
 		dispose: function disposeEpisodeInfoPanel(): void
 		{
 			classObserver.disconnect();
-			overlayGeometryController.unregister(panel);
+			overlayVisibilityController.unregister(panel);
 			panel.remove();
 		},
 	};
