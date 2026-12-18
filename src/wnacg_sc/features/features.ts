@@ -16,6 +16,7 @@ import { EnumKeyCode } from '../../lib/event/keycodes.js';
 import { initCookie } from '../../lib/cookie.js';
 
 import { comic_style } from '../../lib/style/comic-style.js';
+import { mainIndexSearchBox } from './search-box.js';
 
 /**
  * 去廣告 / 解除右鍵限制
@@ -584,6 +585,8 @@ export function mainIndex(): void
 	};
 
 	window.addEventListener('click', stopClick);
+
+	mainIndexSearchBox();
 
 	const path = window.location.pathname;
 
