@@ -1,0 +1,17 @@
+import type { IUserscriptMeta } from '../meta-types.js';
+
+/**
+ * movieffm 動漫列表已完成標記
+ *
+ * 在 movieffm 動漫列表頁面中，
+ * 為 .upinfo 文字開頭為「全」（即已完結）的項目加上醒目邊框。
+ */
+export const metadata: IUserscriptMeta = {
+	name: 'movieffm 動漫已完成標記',
+	version: '2026-09-07',
+	description: 'movieffm 動漫列表頁：為已完結（全XX集）的項目加上醒目邊框。',
+	match: [
+		'https://www.movieffm.net/*',
+	],
+	icon: 'https://www.google.com/s2/favicons?sz=64&domain=movieffm.net',
+};
