@@ -1,8 +1,8 @@
-import { VideoPlaybackState, watchVideoState } from '../video/state.js';
-import { setEpisodeInfoPanelVisible } from './episode-info-panel.js';
+import { VideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
+import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { overlayPlacementController } from './overlay-geometry.js';
 import { overlayVisibilityController } from './overlay-visibility.js';
-import { clickEpisodeButtonInActiveGroup, getNextEpisodeIndex } from './source-navigation.js';
+import { clickEpisodeButtonInActiveGroup, getEpisodeButtonInActiveGroup, getNextEpisodeIndex } from './source-navigation.js';
 
 /** 自動切換下一集勾選控制項的唯一 ID */
 const AUTO_NEXT_CONTROL_ID = 'vsd-auto-next-control';
@@ -16,8 +16,11 @@ const AUTO_NEXT_COUNTDOWN_SECONDS = 10;
 /** 自動切換下一集控制項的控制代碼 */
 export interface AutoNextEpisodeHandle
 {
-	/** 勾選框元素 */
+	/** 自動切換下一集勾選框元素 */
 	checkbox: HTMLInputElement;
+
+	/** 就緒自動播放選項的勾選框元素 */
+	autoplayCheckbox: HTMLInputElement;
 
 	/** 解除倒數、狀態監聽、幾何登記與控制項掛載 */
 	dispose(): void;
@@ -27,6 +30,9 @@ export interface AutoNextEpisodeHandle
  * 自動切換下一集控制項：於頁面掛載勾選框；勾選時於播放結束後顯示倒數
  * （AUTO_NEXT_COUNTDOWN_SECONDS 秒），歸零即自動點擊下一集
  * （getNextEpisodeIndex，於作用中集數所在分組內循環）。
+ * 倒數提示會併入下一集名稱（不存在時省略）。
+ *
+ * 另提供就緒自動播放選項：勾選時，切換下一集後於影片就緒（canplay）時自動播放。
  *
  * 倒數可經取消按鈕取消；取消勾選亦會取消倒數。
  * 播放結束偵測沿用 watchVideoState，故 video 元素重建時自動重新綁定。
@@ -42,6 +48,9 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	}
 
 	let countdownTimer: ReturnType<typeof setInterval> | null = null;
+
+	/** 影片就緒自動播放的狀態監聽解除函式；尚未觸發或已觸發完成時為 null */
+	let pendingAutoplayWatch: (() => void) | null = null;
 
 	/** 倒數顯示：固定於畫面右側中間的獨立元素，large 字級與醒目紅底 */
 	const countdownDisplay = document.createElement('div');
@@ -63,6 +72,10 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	const checkbox = document.createElement('input');
 	checkbox.type = 'checkbox';
 
+	/** 就緒自動播放選項：切換下一集後，影片就緒時自動開始播放 */
+	const autoplayCheckbox = document.createElement('input');
+	autoplayCheckbox.type = 'checkbox';
+
 	const control = document.createElement('div');
 	control.id = AUTO_NEXT_CONTROL_ID;
 	control.style.cssText = 'position: fixed; right: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;';
@@ -71,6 +84,13 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	checkboxLabel.appendChild(checkbox);
 	checkboxLabel.appendChild(document.createTextNode(' 播放結束後自動切換下一集'));
 	control.appendChild(checkboxLabel);
+
+	/** 第二列選項：獨立區塊，避免與第一列選項擠在同一行 */
+	const autoplayLabel = document.createElement('label');
+	autoplayLabel.style.display = 'block';
+	autoplayLabel.appendChild(autoplayCheckbox);
+	autoplayLabel.appendChild(document.createTextNode(' 切換後影片就緒時自動播放'));
+	control.appendChild(autoplayLabel);
 	document.body.appendChild(control);
 	document.body.appendChild(countdownDisplay);
 
@@ -93,13 +113,61 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 		setEpisodeInfoPanelVisible(true);
 	}
 
+	/** 更新倒數文字：秒數併入即將切換的下一集名稱（名稱不存在時省略） */
+	function renderCountdownText(remaining: number, nextEpisodeLabel: string): void
+	{
+		countdownText.textContent = remaining + ' 秒後自動切換下一集' + nextEpisodeLabel;
+	}
+
+	/**
+	 * 觸發自動下一集後，等待影片就緒（canplay）即自動播放；
+	 * 沿用 watchVideoState，故切換過程重建 video 元素時自動重新綁定。
+	 * 播放請求被瀏覽器自動播放政策拒絕時靜默忽略，不中斷後續流程。
+	 */
+	function playVideoWhenReady(): void
+	{
+		/** 前一次就緒監聽尚未觸發時先解除，避免重複掛載 */
+		if (pendingAutoplayWatch)
+		{
+			pendingAutoplayWatch();
+			pendingAutoplayWatch = null;
+		}
+
+		pendingAutoplayWatch = watchVideoState((state) =>
+		{
+			if (state !== VideoPlaybackState.LOADED)
+			{
+				return;
+			}
+
+			const dispose = pendingAutoplayWatch;
+			pendingAutoplayWatch = null;
+
+			if (dispose)
+			{
+				dispose();
+			}
+
+			const video = getVideoElement();
+
+			if (video && video.paused)
+			{
+				void video.play().catch(() => undefined);
+			}
+		});
+	}
+
 	/** 開始倒數：每秒更新倒數文字，歸零時隱藏倒數並自動點擊下一集；倒數期間隱藏集數資訊面板（讓位） */
 	function startCountdown(): void
 	{
 		hideCountdown();
 
+		/** 下一集名稱：倒數期間集數資訊面板已讓位隱藏，併入倒數提示讓使用者得知切換目標 */
+		const nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(getNextEpisodeIndex()));
+		const nextEpisodeLabel = nextEpisodeName ? '（' + nextEpisodeName + '）' : '';
+
 		let remaining = AUTO_NEXT_COUNTDOWN_SECONDS;
-		countdownText.textContent = remaining + ' 秒後自動切換下一集';
+		renderCountdownText(remaining, nextEpisodeLabel);
 		countdownDisplay.style.display = 'block';
 		setEpisodeInfoPanelVisible(false);
 
@@ -111,10 +179,15 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 			{
 				hideCountdown();
 				clickEpisodeButtonInActiveGroup(getNextEpisodeIndex());
+
+				if (autoplayCheckbox.checked)
+				{
+					playVideoWhenReady();
+				}
 			}
 			else
 			{
-				countdownText.textContent = remaining + ' 秒後自動切換下一集';
+				renderCountdownText(remaining, nextEpisodeLabel);
 			}
 		}, 1000);
 	}
@@ -138,9 +211,17 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 	return {
 		checkbox,
+		autoplayCheckbox,
 		dispose: function disposeAutoNextEpisode(): void
 		{
 			hideCountdown();
+
+			if (pendingAutoplayWatch)
+			{
+				pendingAutoplayWatch();
+				pendingAutoplayWatch = null;
+			}
+
 			disposeWatch();
 			overlayPlacementController.unregister(control);
 			overlayVisibilityController.unregister(control);

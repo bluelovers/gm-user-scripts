@@ -45,7 +45,7 @@ export function setEpisodeInfoPanelVisible(visible: boolean): void
  * @param button - 按鈕元素
  * @returns 名稱文字；按鈕不存在時為空字串
  */
-function getButtonName(button: Element | null): string
+export function getButtonName(button: Element | null): string
 {
 	if (!button)
 	{
