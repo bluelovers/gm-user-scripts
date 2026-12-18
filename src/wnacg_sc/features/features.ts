@@ -4,18 +4,18 @@ import {
 	scrollToElement,
 	_uf_fixsize2,
 	GM_addStyle,
-} from '../lib/dom/dom.js';
+} from '../../lib/dom/dom.js';
 import {
 	debounce,
 	throttle,
 	_uf_done,
-} from '../lib/event/event.js';
-import { lazyUnsafeWindow } from '../lib/env/window.js';
-import { _uf_disable_nocontextmenu } from '../lib/event/disable.js';
-import { EnumKeyCode } from '../lib/event/keycodes.js';
-import { initCookie } from '../lib/cookie.js';
+} from '../../lib/event/event.js';
+import { lazyUnsafeWindow } from '../../lib/env/window.js';
+import { _uf_disable_nocontextmenu } from '../../lib/event/disable.js';
+import { EnumKeyCode } from '../../lib/event/keycodes.js';
+import { initCookie } from '../../lib/cookie.js';
 
-import { comic_style } from '../lib/style/comic-style.js';
+import { comic_style } from '../../lib/style/comic-style.js';
 
 /**
  * 去廣告 / 解除右鍵限制
@@ -84,7 +84,7 @@ export function lzyLoad(): void
 /**
  * 單張漫畫閱讀頁（#photo_body）
  */
-function mainPhotoBody(): void
+export function mainPhotoBody(): void
 {
 	const photoBody = document.querySelector('#photo_body, .photo_body, #imgarea');
 	const img = document.querySelector('#photo_body .photo') as HTMLImageElement | null;
@@ -179,7 +179,7 @@ function mainPhotoBody(): void
 /**
  * 多圖列表頁（#img_list，縱向連載）
  */
-function mainImgList(): void
+export function mainImgList(): void
 {
 	const imgArea = document.querySelector('#img_list') as HTMLElement | null;
 
@@ -396,7 +396,7 @@ function mainImgList(): void
 /**
  * 圖片閱讀頁（#viewport #content，新版閱讀器）
  */
-function mainViewportContent(): void
+export function mainViewportContent(): void
 {
 	applyStyles(document.body, comic_style.bg_dark, comic_style.bg_dark_text);
 
@@ -576,7 +576,7 @@ function mainViewportContent(): void
 /**
  * 列表 / 索引頁（相簿、搜尋、首頁等）
  */
-function mainIndex(): void
+export function mainIndex(): void
 {
 	const stopClick = (event: Event) =>
 	{
@@ -650,7 +650,7 @@ function mainIndex(): void
 /**
  * 若 cookies 內沒有 wnacg_reader_settings 則自動定義預設值
  */
-function initReaderSettings(): void
+export function initReaderSettings(): void
 {
 	initCookie('wnacg_reader_settings', {
 		mode: 'single',
@@ -661,38 +661,4 @@ function initReaderSettings(): void
 		savedVerticalSpeed: 180,
 		savedPageSpeed: 10,
 	});
-}
-
-/**
- * 腳本入口
- */
-export function main(): void
-{
-	initReaderSettings();
-
-	// 讓清單連結在新分頁開啟
-	document.querySelectorAll('.gallary_item a').forEach((a) =>
-	{
-		(a as HTMLAnchorElement).target = '_blank';
-	});
-
-	// 去廣告 / 解除限制
-	adblock();
-
-	if (document.querySelector('#photo_body'))
-	{
-		mainPhotoBody();
-	}
-	else if (document.querySelector('#img_list'))
-	{
-		mainImgList();
-	}
-	else if (document.querySelector('#viewport #content'))
-	{
-		mainViewportContent();
-	}
-	else
-	{
-		mainIndex();
-	}
 }
