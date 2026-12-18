@@ -382,7 +382,7 @@
     }
   };
 
-  // src/wnacg_sc/features.ts
+  // src/wnacg_sc/features/features.ts
   function adblock() {
     try {
       lazyUnsafeWindow.open = function(url, ...argv) {
@@ -534,11 +534,11 @@
     applyStyles(document.body, comic_style.bg_dark, comic_style.bg_dark_text);
     let divPage = document.createElement("div");
     applyStyles(divPage, comic_style.page, comic_style.bg_dark, comic_style.bg_dark_border, comic_style.bg_dark_text), document.body.appendChild(divPage);
-    function updatePosition(img2) {
-      let rect = img2.getBoundingClientRect(), visX = rect.left, visY = rect.top, visW = rect.width, visH = rect.height;
-      if (img2.naturalWidth && img2.naturalHeight) {
-        if (window.getComputedStyle(img2).objectFit === "contain") {
-          let imgAR = img2.naturalWidth / img2.naturalHeight, boxAR = rect.width / rect.height;
+    function updatePosition(img) {
+      let rect = img.getBoundingClientRect(), { left: visX, top: visY, width: visW, height: visH } = rect;
+      if (img.naturalWidth && img.naturalHeight) {
+        if (window.getComputedStyle(img).objectFit === "contain") {
+          let imgAR = img.naturalWidth / img.naturalHeight, boxAR = rect.width / rect.height;
           if (imgAR > boxAR)
             visH = rect.width / imgAR, visY = rect.top + (rect.height - visH) / 2;
           else
@@ -553,17 +553,17 @@
         divPage.textContent = text;
     }
     let throttledUpdateText = throttle(300, updateText);
-    function updatePage(img2) {
-      updateText(), updatePosition(img2), scrollToElement(img2);
+    function updatePage(img) {
+      updateText(), updatePosition(img), scrollToElement(img);
     }
     let rafId = 0;
-    function scheduleUpdatePosition(img2) {
-      cancelAnimationFrame(rafId), rafId = requestAnimationFrame(() => updatePosition(img2));
+    function scheduleUpdatePosition(img) {
+      cancelAnimationFrame(rafId), rafId = requestAnimationFrame(() => updatePosition(img));
     }
-    function initImg(img2) {
-      img2.addEventListener("load", () => {
-        Promise.resolve(img2.decode()).then(() => scheduleUpdatePosition(img2)).catch(() => scheduleUpdatePosition(img2));
-      }), updatePage(img2);
+    function initImg(img) {
+      img.addEventListener("load", () => {
+        Promise.resolve(img.decode()).then(() => scheduleUpdatePosition(img)).catch(() => scheduleUpdatePosition(img));
+      }), updatePage(img);
       let counter = document.querySelector("#page-counter");
       if (counter) {
         let lastText = counter.textContent?.trim() || "";
@@ -586,9 +586,9 @@
       initImg(img);
     else {
       let observer = new MutationObserver(() => {
-        let img2 = findImg();
-        if (img2)
-          observer.disconnect(), initImg(img2);
+        let img = findImg();
+        if (img)
+          observer.disconnect(), initImg(img);
       }), content = document.querySelector("#viewport #content");
       if (content)
         observer.observe(content, {
@@ -650,6 +650,8 @@
       savedPageSpeed: 10
     });
   }
+
+  // src/wnacg_sc/index.ts
   function main() {
     if (initReaderSettings(), document.querySelectorAll(".gallary_item a").forEach((a) => {
       a.target = "_blank";
@@ -662,7 +664,5 @@
     else
       mainIndex();
   }
-
-  // src/wnacg_sc/index.ts
   main();
 })();

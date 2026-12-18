@@ -44,7 +44,7 @@
   }
 
   // src/google_search/index.ts
-  var url = new URL(window.location.href), host = url.hostname, path = url.pathname;
+  var url = new URL(window.location.href), { hostname: host, pathname: path } = url;
   if (!host.match(/\.google\./) || !path.match(/\/blank\.html/) && !path.match(/\/search/))
     ;
   else if (!document.querySelector("body#gsr"))

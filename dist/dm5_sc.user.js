@@ -620,13 +620,17 @@
             href = href.replace(/(?:%3C|<)%htmlurlencode\((.+)\)%(?:>|%3E)/ig, (_m, p1) => encodeURIComponent(p1)), _a.setAttribute("href", href);
           _a.target = "_blank";
         }
-        let _a_read = manhua_detail_area.querySelector(".info .bottom .btn-2"), _a_read_href = _a_read?.getAttribute("href")?.replace(/-p(\d+)([\\\/]?)$/, (_0, _1, _2) => (_a_read.textContent += ` - 第 ${_1} 页`, _2));
-        if (_a_read_href)
+        let _a_read = manhua_detail_area.querySelector(".info .bottom .btn-2"), _a_read_href_raw = _a_read?.getAttribute("href"), _a_read_href = _a_read_href_raw?.replace(/-p(\d+)([\\\/]?)$/, (_0, _1, _2) => (_a_read.textContent += ` - 第 ${_1} 页`, _2));
+        if (_a_read_href) {
+          _a_read.addEventListener("click", (event) => {
+            _uf_done(event), window.location.href = _a_read_href_raw;
+          });
           for (let _li of document.querySelectorAll(".view-comment .view-win-list li")) {
             let _a = _li.querySelector("a");
             if (_a.href?.includes(_a_read_href))
               _li.classList.add("uf-mh-item-last-read"), _a.classList.add("active");
           }
+        }
       }
       let observer = new MutationObserver(() => {
         fnLink();
