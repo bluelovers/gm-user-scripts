@@ -1,20 +1,9 @@
 import {
+	createOverlayStateController,
 	getPlayerRect,
 	rectsOverlap,
-	unwatchOverlayState,
-	watchOverlayState,
 } from './overlay-geometry.js';
-import type { IOverlayPointerState } from './overlay-geometry.js';
-
-/** 覆蓋層顯示狀態控制器的對外操作 */
-export interface IOverlayVisibilityController
-{
-	/** 登記覆蓋層：與播放器矩形重疊時透明化，指標移入其範圍才顯示 */
-	register(element: HTMLElement): void;
-
-	/** 解除登記並還原覆蓋層的透明度與指標事件 */
-	unregister(element: HTMLElement): void;
-}
+import type { IOverlayPointerState, IOverlayStateController } from './overlay-geometry.js';
 
 /** 判斷指標座標是否位於元素範圍內 */
 function pointerIsInside(element: HTMLElement, x: number, y: number): boolean
@@ -64,14 +53,4 @@ function resetOverlayVisibility(overlay: HTMLElement): void
  * 故覆蓋層處於 pointer-events: none 時仍能因懸停而顯示。
  * 與定位行為各自獨立登記，同一覆蓋層可同時具備兩者。
  */
-export const overlayVisibilityController: IOverlayVisibilityController = {
-	register: function registerOverlayVisibility(element: HTMLElement): void
-	{
-		watchOverlayState(element, applyOverlayVisibility, resetOverlayVisibility);
-	},
-
-	unregister: function unregisterOverlayVisibility(element: HTMLElement): void
-	{
-		unwatchOverlayState(element, applyOverlayVisibility);
-	},
-};
+export const overlayVisibilityController: IOverlayStateController = createOverlayStateController(applyOverlayVisibility, resetOverlayVisibility);

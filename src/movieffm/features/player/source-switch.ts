@@ -1,9 +1,9 @@
 import {
 	SOURCE_BUTTON_SELECTOR,
 	SOURCE_SELECTED_CLASS,
+	clickEpisodeButtonInActiveGroup,
 	getCurrentEpisodeIndex,
 	getCurrentSourceIndex,
-	getEpisodeButtonsInActiveGroup,
 } from './source-navigation.js';
 
 /** 等待片源切換完成的逾時上限（毫秒）：實測切換為非同步，class 換屬於 600ms 內完成 */
@@ -63,22 +63,13 @@ export async function restoreEpisodeAfterSwitch(episodeIndex: number, targetSour
 {
 	const switched = await waitForSourceSwitch(targetSourceIndex);
 
-	if (!switched || episodeIndex === -1)
+	if (!switched)
 	{
 		return false;
 	}
 
-	const buttons = getEpisodeButtonsInActiveGroup();
-
-	/** 配對失敗：目標分組在記錄索引處沒有按鈕（集數較少或列表結構不同） */
-	if (episodeIndex >= buttons.length)
-	{
-		return false;
-	}
-
-	buttons[episodeIndex].click();
-
-	return true;
+	/** -1（無作用中集數）與索引越界皆由點擊流程判定為失敗，避免此處重複邊界檢查 */
+	return clickEpisodeButtonInActiveGroup(episodeIndex);
 }
 
 /**

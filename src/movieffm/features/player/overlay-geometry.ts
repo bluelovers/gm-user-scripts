@@ -56,13 +56,13 @@ interface IOverlayStateRegistration
 	reset: IOverlayStateReset;
 }
 
-/** 覆蓋層定位控制器的對外操作 */
-export interface IOverlayPlacementController
+/** 覆蓋層狀態控制器的對外操作：定位行為與顯示狀態行為的控制器共用此介面 */
+export interface IOverlayStateController
 {
-	/** 登記覆蓋層為偏移定位行為：預設右下角，與播放器控制區重疊時上移避開 */
+	/** 登記覆蓋層並掛載狀態行為 */
 	register(element: HTMLElement): void;
 
-	/** 解除登記並還原覆蓋層的底部偏移 */
+	/** 解除登記並還原該行為寫入的樣式 */
 	unregister(element: HTMLElement): void;
 }
 
@@ -72,10 +72,16 @@ export function rectsOverlap(a: IRectBounds, b: IRectBounds): boolean
 	return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
+/** 取得播放器容器元素：容器可能重建，故每次重新查詢；非播放頁（元素不存在）時為 null */
+export function getPlayerElement(): HTMLElement | null
+{
+	return document.querySelector(PLAYER_WRAPPER_SELECTOR);
+}
+
 /** 取得播放器容器矩形：容器可能重建，故每次重新查詢 */
 export function getPlayerRect(): IRectBounds | null
 {
-	const player = document.querySelector(PLAYER_WRAPPER_SELECTOR);
+	const player = getPlayerElement();
 
 	return player ? player.getBoundingClientRect() : null;
 }
@@ -306,17 +312,30 @@ function resetCheckboxPlacement(overlay: HTMLElement): void
 }
 
 /**
+ * 以狀態行為建立覆蓋層狀態控制器：各控制器的登記／解除登記流程相同，
+ * 差異僅在套用與還原行為，故由行為函式建立而非各自實作。
+ *
+ * @param apply - 狀態套用行為
+ * @param reset - 行為解除時的樣式還原
+ * @returns 覆蓋層狀態控制器
+ */
+export function createOverlayStateController(apply: IOverlayStateBehavior, reset: IOverlayStateReset): IOverlayStateController
+{
+	return {
+		register: function registerOverlayState(element: HTMLElement): void
+		{
+			watchOverlayState(element, apply, reset);
+		},
+
+		unregister: function unregisterOverlayState(element: HTMLElement): void
+		{
+			unwatchOverlayState(element, apply);
+		},
+	};
+}
+
+/**
  * 覆蓋層定位控制器：以輪詢檢查覆蓋層幾何狀態並套用定位，
  * 幾何條件不成立時還原預設底部偏移。
  */
-export const overlayPlacementController: IOverlayPlacementController = {
-	register: function registerOverlayPlacement(element: HTMLElement): void
-	{
-		watchOverlayState(element, applyCheckboxPlacement, resetCheckboxPlacement);
-	},
-
-	unregister: function unregisterOverlayPlacement(element: HTMLElement): void
-	{
-		unwatchOverlayState(element, applyCheckboxPlacement);
-	},
-};
+export const overlayPlacementController: IOverlayStateController = createOverlayStateController(applyCheckboxPlacement, resetCheckboxPlacement);

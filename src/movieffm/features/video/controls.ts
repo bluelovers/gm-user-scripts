@@ -1,36 +1,52 @@
 import { getVideoElement } from './state.js';
 
-/** 靜音控制：直接寫入 video 元素的 muted 屬性 */
-export function setMuted(muted: boolean): void
+/** video 元素不存在時的拒絕原因：所有需要 video 元素的 Promise 操作共用 */
+const VIDEO_ELEMENT_MISSING_MESSAGE = 'VideoStateDetect: video element not found';
+
+/** 套用 video 元素更新（靜音、音量、跳轉）；元素不存在時不動作 */
+function updateVideoElement(update: (video: HTMLVideoElement) => void): void
 {
 	const video = getVideoElement();
 
 	if (video)
 	{
-		video.muted = muted;
+		update(video);
 	}
+}
+
+/** 以 video 元素執行 Promise 操作；元素不存在時以共用原因拒絕 */
+function withVideoElement<T>(action: (video: HTMLVideoElement) => Promise<T>): Promise<T>
+{
+	const video = getVideoElement();
+
+	return video ? action(video) : Promise.reject(new Error(VIDEO_ELEMENT_MISSING_MESSAGE));
+}
+
+/** 靜音控制：直接寫入 video 元素的 muted 屬性 */
+export function setMuted(muted: boolean): void
+{
+	updateVideoElement((video) =>
+	{
+		video.muted = muted;
+	});
 }
 
 /** 音量控制：0 至 1，超出範圍的數值會截斷至邊界 */
 export function setVolume(volume: number): void
 {
-	const video = getVideoElement();
-
-	if (video)
+	updateVideoElement((video) =>
 	{
 		video.volume = Math.min(1, Math.max(0, volume));
-	}
+	});
 }
 
 /** 時間跳轉：將播放位置移至指定秒數 */
 export function seekTo(seconds: number): void
 {
-	const video = getVideoElement();
-
-	if (video)
+	updateVideoElement((video) =>
 	{
 		video.currentTime = seconds;
-	}
+	});
 }
 
 /**
@@ -40,9 +56,7 @@ export function seekTo(seconds: number): void
  */
 export function enterPictureInPicture(): Promise<PictureInPictureWindow>
 {
-	const video = getVideoElement();
-
-	return video ? video.requestPictureInPicture() : Promise.reject(new Error('VideoStateDetect: video element not found'));
+	return withVideoElement((video) => video.requestPictureInPicture());
 }
 
 /**
@@ -53,9 +67,7 @@ export function enterPictureInPicture(): Promise<PictureInPictureWindow>
  */
 export function enterFullscreen(): Promise<void>
 {
-	const video = getVideoElement();
-
-	return video ? video.requestFullscreen() : Promise.reject(new Error('VideoStateDetect: video element not found'));
+	return withVideoElement((video) => video.requestFullscreen());
 }
 
 /** 網頁全螢幕（document 層級）；同樣需由使用者手勢觸發 */

@@ -13,8 +13,8 @@ const ITEM_DATE_SELECTOR = '.data span';
 /** 屬性資訊來源：.metadata 下的各屬性 span（如國家、片長、IMDb 評分） */
 const ITEM_METADATA_SPAN_SELECTOR = '.metadata span';
 
-/** 集資訊來源：.upinfo（如「更新至5集」「全12集」，亦為已完結標記的判斷依據） */
-const ITEM_EPISODE_INFO_SELECTOR = '.upinfo';
+/** 集資訊來源：.upinfo（如「更新至5集」「全12集」，亦為已完結標記的判斷依據）；已完結標記掃描共用此選擇器 */
+export const ITEM_EPISODE_INFO_SELECTOR = '.upinfo';
 
 /** 季資訊來源：.update 徽章（如「共二季」）；年份徽章 .update.upyear 除外 */
 const ITEM_SEASON_INFO_SELECTOR = '.update:not(.upyear)';

@@ -103,51 +103,34 @@ export function getCurrentEpisodeIndex(): number
 }
 
 /**
- * 循環序列的前一位置索引：向前移一位並首尾循環；
+ * 循環序列的位移索引：依 offset 向前／向後移一位並首尾循環；
  * current 為 -1 或序列為空時回傳 -1
  *
  * @param current - 目前位置索引
  * @param count - 序列長度
- * @returns 前一位置索引
+ * @param offset - 位移量（-1 為前一位、1 為後一位）
+ * @returns 位移後的索引；無法位移時為 -1
  */
-function previousSequenceIndex(current: number, count: number): number
+function shiftSequenceIndex(current: number, count: number, offset: number): number
 {
 	if (current === -1 || count === 0)
 	{
 		return -1;
 	}
 
-	return (current - 1 + count) % count;
-}
-
-/**
- * 循環序列的後一位置索引：向後移一位並尾首循環；
- * current 為 -1 或序列為空時回傳 -1
- *
- * @param current - 目前位置索引
- * @param count - 序列長度
- * @returns 後一位置索引
- */
-function nextSequenceIndex(current: number, count: number): number
-{
-	if (current === -1 || count === 0)
-	{
-		return -1;
-	}
-
-	return (current + 1) % count;
+	return (current + offset + count) % count;
 }
 
 /** 上一個片源按鈕索引：依 DOM 順序往前一位，循環往復 */
 export function getPreviousSourceIndex(): number
 {
-	return previousSequenceIndex(getCurrentSourceIndex(), getSourceButtons().length);
+	return shiftSequenceIndex(getCurrentSourceIndex(), getSourceButtons().length, -1);
 }
 
 /** 下一個片源按鈕索引：依 DOM 順序往後一位，循環往復 */
 export function getNextSourceIndex(): number
 {
-	return nextSequenceIndex(getCurrentSourceIndex(), getSourceButtons().length);
+	return shiftSequenceIndex(getCurrentSourceIndex(), getSourceButtons().length, 1);
 }
 
 /** 上一個集數索引：於目前集數所在分組內依 DOM 順序往前一位，循環往復 */
@@ -155,7 +138,7 @@ export function getPreviousEpisodeIndex(): number
 {
 	const activeGroup = findActiveEpisodeGroup();
 
-	return activeGroup ? previousSequenceIndex(activeGroup.activeIndex, activeGroup.buttonCount) : -1;
+	return activeGroup ? shiftSequenceIndex(activeGroup.activeIndex, activeGroup.buttonCount, -1) : -1;
 }
 
 /**

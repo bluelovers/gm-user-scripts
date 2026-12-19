@@ -4,7 +4,7 @@ import { LIST_ITEMS_SELECTOR } from './features/list-item-info.js';
 import { mountListSortFilter } from './features/list-sort-filter.js';
 import { createAutoNextEpisodeControl } from './features/player/auto-next-episode.js';
 import { createEpisodeInfoPanel } from './features/player/episode-info-panel.js';
-import { PLAYER_WRAPPER_SELECTOR } from './features/player/overlay-geometry.js';
+import { getPlayerElement } from './features/player/overlay-geometry.js';
 import { watchSourceClickKeepEpisode } from './features/player/source-switch.js';
 
 /**
@@ -48,7 +48,7 @@ function setupPlayerFeatures(): void
 		watchSourceClickKeepEpisode();
 	};
 
-	if (document.querySelector(PLAYER_WRAPPER_SELECTOR))
+	if (getPlayerElement())
 	{
 		mountPlayerFeatures();
 
@@ -58,7 +58,7 @@ function setupPlayerFeatures(): void
 	/** 播放器容器可能晚於腳本執行才渲染，出現後中斷觀察並組裝 */
 	const playerObserver = new MutationObserver(() =>
 	{
-		if (!document.querySelector(PLAYER_WRAPPER_SELECTOR))
+		if (!getPlayerElement())
 		{
 			return;
 		}

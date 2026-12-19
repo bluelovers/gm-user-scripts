@@ -1,7 +1,7 @@
 import { EnumVideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { enterPlayerPageFullscreen, isPlayerPageFullscreen } from './page-fullscreen.js';
-import { PLAYER_WRAPPER_SELECTOR, overlayPlacementController } from './overlay-geometry.js';
+import { getPlayerElement, overlayPlacementController } from './overlay-geometry.js';
 import { overlayVisibilityController } from './overlay-visibility.js';
 import { clickEpisodeButtonInActiveGroup, getEpisodeButtonInActiveGroup, getFollowingEpisodeIndex } from './source-navigation.js';
 
@@ -175,7 +175,7 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 			/** 切換過程可能退出 element fullscreen，就緒後對原本的 fullscreen element 重新請求（該元素已被替換時改用目前播放器容器） */
 			if (resumeFullscreenElement && !document.fullscreenElement)
 			{
-				const target = document.contains(resumeFullscreenElement) ? resumeFullscreenElement : document.querySelector(PLAYER_WRAPPER_SELECTOR);
+				const target = document.contains(resumeFullscreenElement) ? resumeFullscreenElement : getPlayerElement();
 
 				if (target)
 				{

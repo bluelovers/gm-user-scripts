@@ -1,4 +1,4 @@
-import { PLAYER_WRAPPER_SELECTOR } from './overlay-geometry.js';
+import { getPlayerElement } from './overlay-geometry.js';
 
 /**
  * 播放器「網頁全螢幕」模式的 class 標記。
@@ -14,7 +14,7 @@ const PAGE_FULLSCREEN_CONTROL_SELECTOR = '.art-control-fullscreenWeb';
 /** 是否目前為播放器的網頁全螢幕（播放器容器帶有網頁全螢幕 class） */
 export function isPlayerPageFullscreen(): boolean
 {
-	const player = document.querySelector(PLAYER_WRAPPER_SELECTOR);
+	const player = getPlayerElement();
 
 	return player !== null && player.classList.contains(PLAYER_PAGE_FULLSCREEN_CLASS);
 }

@@ -1,5 +1,5 @@
 import { GM_addStyle } from '../../lib/dom/dom.js';
-import { LIST_ITEM_SELECTOR } from './list-item-info.js';
+import { ITEM_EPISODE_INFO_SELECTOR, LIST_ITEM_SELECTOR } from './list-item-info.js';
 
 /**
  * 已完結動漫項目的邊框樣式
@@ -35,7 +35,7 @@ export function highlightCompletedItems(): void
 
 	items.forEach((item) =>
 	{
-		const upinfo = item.querySelector('.upinfo');
+		const upinfo = item.querySelector(ITEM_EPISODE_INFO_SELECTOR);
 
 		if (!upinfo)
 		{
