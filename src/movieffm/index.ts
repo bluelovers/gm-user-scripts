@@ -1,6 +1,7 @@
 import { GM_addStyle } from '../lib/dom/dom.js';
 import { HIGHLIGHT_CSS, highlightCompletedItems } from './features/features.js';
 import { LIST_ITEMS_SELECTOR } from './features/list-item-info.js';
+import { mountListKeyboardNavigation } from './features/list-keyboard-navigation.js';
 import { openListLinksInNewTab } from './features/list-open-in-new-tab.js';
 import { mountListSortFilter } from './features/list-sort-filter.js';
 import { createAutoNextEpisodeControl } from './features/player/auto-next-episode.js';
@@ -9,7 +10,7 @@ import { getPlayerElement } from './features/player/overlay-geometry.js';
 import { watchSourceClickKeepEpisode } from './features/player/source-switch.js';
 
 /**
- * 列表頁功能：掃描已完結項目與連結新分頁標記並掛載動態重掃，
+ * 列表頁功能：掃描已完結項目與連結新分頁標記、掛載鍵盤導覽與動態重掃，
  * 容器不存在（如播放頁）時僅掃描一次。
  */
 function setupListFeatures(): void
@@ -29,6 +30,8 @@ function setupListFeatures(): void
 	{
 		return;
 	}
+
+	mountListKeyboardNavigation();
 
 	const observer = new MutationObserver(rescanListItems);
 
