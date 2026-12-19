@@ -4,7 +4,7 @@ import {
 	SOURCE_SELECTED_CLASS,
 	getCurrentEpisodeIndex,
 	getEpisodeButtonInActiveGroup,
-	getNextEpisodeIndex,
+	getFollowingEpisodeIndex,
 } from './source-navigation.js';
 
 /** 集數資訊面板的唯一 ID */
@@ -100,11 +100,13 @@ export function createEpisodeInfoPanel(): EpisodeInfoPanelHandle | null
 	const nextEpisodeValue = createInfoRow('下一集');
 	const sourceNameValue = createInfoRow('片源');
 
-	/** 更新三行資訊：名稱來自按鈕文字（第一個文字節點，不含徽章） */
+	/** 更新三行資訊：名稱來自按鈕文字（第一個文字節點，不含徽章）；已是最後一集時下一集顯示「已是最後一集」 */
 	function updateEpisodeInfo(): void
 	{
+		const followingIndex = getFollowingEpisodeIndex();
+
 		currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex()));
-		nextEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getNextEpisodeIndex()));
+		nextEpisodeValue.textContent = followingIndex === -1 ? '已是最後一集' : getButtonName(getEpisodeButtonInActiveGroup(followingIndex));
 		sourceNameValue.textContent = getButtonName(document.querySelector(SOURCE_BUTTON_SELECTOR + '.' + SOURCE_SELECTED_CLASS));
 	}
 

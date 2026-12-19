@@ -2,7 +2,7 @@ import { VideoPlaybackState, getVideoElement, watchVideoState } from '../video/s
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { overlayPlacementController } from './overlay-geometry.js';
 import { overlayVisibilityController } from './overlay-visibility.js';
-import { clickEpisodeButtonInActiveGroup, getEpisodeButtonInActiveGroup, getNextEpisodeIndex } from './source-navigation.js';
+import { clickEpisodeButtonInActiveGroup, getEpisodeButtonInActiveGroup, getFollowingEpisodeIndex } from './source-navigation.js';
 
 /** 自動切換下一集勾選控制項的唯一 ID */
 const AUTO_NEXT_CONTROL_ID = 'vsd-auto-next-control';
@@ -29,8 +29,9 @@ export interface AutoNextEpisodeHandle
 /**
  * 自動切換下一集控制項：於頁面掛載勾選框；勾選時於播放結束後顯示倒數
  * （AUTO_NEXT_COUNTDOWN_SECONDS 秒），歸零即自動點擊下一集
- * （getNextEpisodeIndex，於作用中集數所在分組內循環）。
- * 倒數提示會併入下一集名稱（不存在時省略）。
+ * （getFollowingEpisodeIndex，不循環）。
+ * 已是最後一集時不倒數、不切換，改顯示「已經是最後一集」常駐提示
+ * （不主動消失，由取消按鈕或取消勾選關閉）；倒數提示會併入下一集名稱（不存在時省略）。
  *
  * 另提供就緒自動播放選項：勾選時，切換下一集後於影片就緒（canplay）時自動播放。
  *
@@ -120,6 +121,17 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	}
 
 	/**
+	 * 顯示「已經是最後一集」常駐提示：無可切換目標故不啟動倒數、不主動消失，
+	 * 由取消按鈕或取消勾選關閉；倒數顯示與集數資訊面板共用位置，故面板讓位。
+	 */
+	function showLastEpisodeNotice(): void
+	{
+		countdownText.textContent = '已經是最後一集';
+		countdownDisplay.style.display = 'block';
+		setEpisodeInfoPanelVisible(false);
+	}
+
+	/**
 	 * 觸發自動下一集後，等待影片就緒（canplay）即自動播放；
 	 * 沿用 watchVideoState，故切換過程重建 video 元素時自動重新綁定。
 	 * 播放請求被瀏覽器自動播放政策拒絕時靜默忽略，不中斷後續流程。
@@ -162,8 +174,18 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	{
 		hideCountdown();
 
+		const followingIndex = getFollowingEpisodeIndex();
+
+		/** 已是最後一集：無可切換目標，改顯示常駐提示，不啟動倒數 */
+		if (followingIndex === -1)
+		{
+			showLastEpisodeNotice();
+
+			return;
+		}
+
 		/** 下一集名稱：倒數期間集數資訊面板已讓位隱藏，併入倒數提示讓使用者得知切換目標 */
-		const nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(getNextEpisodeIndex()));
+		const nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(followingIndex));
 		const nextEpisodeLabel = nextEpisodeName ? '（' + nextEpisodeName + '）' : '';
 
 		let remaining = AUTO_NEXT_COUNTDOWN_SECONDS;
@@ -178,7 +200,19 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 			if (remaining <= 0)
 			{
 				hideCountdown();
-				clickEpisodeButtonInActiveGroup(getNextEpisodeIndex());
+
+				/** 倒數期間集數可能被手動切換，歸零時重新判定目標 */
+				const targetIndex = getFollowingEpisodeIndex();
+
+				/** 此時已是最後一集：不回首集，改顯示常駐提示 */
+				if (targetIndex === -1)
+				{
+					showLastEpisodeNotice();
+
+					return;
+				}
+
+				clickEpisodeButtonInActiveGroup(targetIndex);
 
 				if (autoplayCheckbox.checked)
 				{

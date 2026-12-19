@@ -158,12 +158,22 @@ export function getPreviousEpisodeIndex(): number
 	return activeGroup ? previousSequenceIndex(activeGroup.activeIndex, activeGroup.buttonCount) : -1;
 }
 
-/** 下一個集數索引：於目前集數所在分組內依 DOM 順序往後一位，循環往復 */
-export function getNextEpisodeIndex(): number
+/**
+ * 下一個集數索引（不循環）：供「下一集」判斷用（資訊顯示與自動切換）——
+ * 已是分組最後一集時回傳 -1，不循環回首集。
+ *
+ * @returns 下一集索引；無下一集或無作用中集數時為 -1
+ */
+export function getFollowingEpisodeIndex(): number
 {
 	const activeGroup = findActiveEpisodeGroup();
 
-	return activeGroup ? nextSequenceIndex(activeGroup.activeIndex, activeGroup.buttonCount) : -1;
+	if (!activeGroup)
+	{
+		return -1;
+	}
+
+	return activeGroup.activeIndex < activeGroup.buttonCount - 1 ? activeGroup.activeIndex + 1 : -1;
 }
 
 /**
