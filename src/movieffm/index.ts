@@ -1,12 +1,11 @@
 import { GM_addStyle } from '../lib/dom/dom.js';
 import { HIGHLIGHT_CSS, highlightCompletedItems } from './features/features.js';
+import { LIST_ITEMS_SELECTOR } from './features/list-item-info.js';
+import { mountListSortFilter } from './features/list-sort-filter.js';
 import { createAutoNextEpisodeControl } from './features/player/auto-next-episode.js';
 import { createEpisodeInfoPanel } from './features/player/episode-info-panel.js';
 import { PLAYER_WRAPPER_SELECTOR } from './features/player/overlay-geometry.js';
 import { watchSourceClickKeepEpisode } from './features/player/source-switch.js';
-
-/** 列表頁動態內容容器選擇器：已完結標記的重掃觀察對象 */
-const LIST_ITEMS_SELECTOR = '.module .content .items';
 
 /**
  * 列表頁功能：掃描已完結項目並掛載動態重掃，
@@ -79,6 +78,7 @@ function main(): void
 	GM_addStyle(HIGHLIGHT_CSS);
 
 	setupCompletedItemsHighlight();
+	mountListSortFilter();
 	setupPlayerFeatures();
 }
 

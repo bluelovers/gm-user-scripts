@@ -1,3 +1,6 @@
+/** 列表容器選擇器：項目排序與過濾的作用範圍 */
+export const LIST_ITEMS_SELECTOR = '.module .content .items';
+
 /** 列表項目選擇器：movies / tvshows / drama 三種列表頁共用的項目結構（與已完結標記掃描同一來源） */
 export const LIST_ITEM_SELECTOR = '.module .content .items .item';
 
@@ -25,7 +28,7 @@ const ITEM_QUALITY_SELECTOR = '.mepo .quality';
 /** 評星來源：.rating 徽章（如 8.2，目前僅 tvshows 頁有） */
 const ITEM_RATING_SELECTOR = '.rating';
 
-/** 分類標籤來源：.genres 下的標籤籤錨點（如韓劇、懸疑片） */
+/** 分類標籤來源：.genres 下的標籤錨點（如韓劇、懸疑片） */
 const ITEM_GENRE_SELECTOR = '.genres .mta a';
 
 /** 簡介來源：.texto 段落 */
@@ -37,44 +40,43 @@ const YEAR_PATTERN = /^\d{4}$/;
 /** 日期字串：YYYY/MM/DD 或 YYYY-MM-DD，分隔符相容兩種寫法 */
 const DATE_PATTERN = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/;
 
-/** 列表項目資訊：無法判斷的欄位不存在（undefined），標籤類為空陣列 */
 export interface ListItemInfo
 {
-	/** 標題名稱；無法判斷時不存在 */
+	/** 標題名稱 */
 	name?: string;
 
-	/** 項目連結（絕對網址）；無法判斷時不存在 */
+	/** 項目連結（絕對網址） */
 	url?: string;
 
-	/** 發行年份（4 位數字）；無法判斷時不存在 */
+	/** 發行年份（4 位數字） */
 	year?: number;
 
-	/** 發行日期（YYYY/MM/DD 原始字串）；無法判斷時不存在 */
+	/** 發行日期（YYYY/MM/DD 原始字串） */
 	date?: string;
 
-	/** 集資訊（如「更新至5集」「全12集」）；無法判斷時不存在 */
+	/** 集資訊（如「更新至5集」「全12集」） */
 	episodeInfo?: string;
 
-	/** 季資訊（如「共二季」）；無法判斷時不存在 */
+	/** 季資訊（如「共二季」） */
 	seasonInfo?: string;
 
-	/** 畫質標記（如 HD）；無法判斷時不存在 */
+	/** 畫質標記（如 HD） */
 	quality?: string;
 
-	/** 評星（如 8.2）；無法判斷時不存在 */
+	/** 評星（如 8.2） */
 	rating?: number;
 
-	/** 各屬性資訊（如國家、片長、IMDb 評分）；無時為空陣列 */
+	/** 各屬性資訊（如國家、片長、IMDb 評分） */
 	metadata: string[];
 
-	/** 分類標籤（如韓劇、懸疑片）；無標籤時為空陣列 */
+	/** 分類標籤（如韓劇、懸疑片） */
 	genres: string[];
 
-	/** 簡介（站方可能已截斷）；無法判斷時不存在 */
+	/** 簡介（站方可能已截斷） */
 	synopsis?: string;
 }
 
-/** 取選擇器第一個元素的去空白文字；元素不存在或為空字串時為 undefined */
+/** 取選擇器第一個元素的去空白文字（空字串不作為有效值） */
 function firstText(item: Element, selector: string): string | undefined
 {
 	const text = item.querySelector(selector)?.textContent?.trim();
@@ -82,7 +84,7 @@ function firstText(item: Element, selector: string): string | undefined
 	return text || undefined;
 }
 
-/** 判定年份：依序取屬性中的 4 位數字、年份徽章、日期中的年份；皆無時為 undefined */
+/** 判定年份：依序取屬性中的 4 位數字、年份徽章、日期中的年份 */
 function detectYear(item: Element, metadata: string[], dateMatch: RegExpMatchArray | null | undefined): number | undefined
 {
 	for (const text of metadata)
@@ -103,9 +105,17 @@ function detectYear(item: Element, metadata: string[], dateMatch: RegExpMatchArr
 	return dateMatch ? Number(dateMatch[1]) : undefined;
 }
 
+/** 將日期字串轉為 YYYYMMDD 數值，供排序比較 */
+export function dateToNumber(date: string | undefined): number | undefined
+{
+	const match = date?.match(DATE_PATTERN);
+
+	return match ? Number(match[1]) * 10000 + Number(match[2]) * 100 + Number(match[3]) : undefined;
+}
+
 /**
  * 判定單一列表項目的各種資訊（名稱、網址、年份、日期、集／季資訊、
- * 畫質、評星、屬性、標籤與簡介），當可以判斷時才填入，否則欄位不存在。
+ * 畫質、評星、屬性、標籤與簡介）。
  *
  * @param item - 列表項目元素
  * @returns 項目資訊
@@ -147,7 +157,7 @@ export function detectItemInfo(item: Element): ListItemInfo
 /**
  * 判定列表頁第一個項目的各種資訊。
  *
- * @returns 項目資訊；頁面上無列表項目時不存在
+ * @returns 項目資訊
  */
 export function detectFirstItemInfo(): ListItemInfo | undefined
 {
