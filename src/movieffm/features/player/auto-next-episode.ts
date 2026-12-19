@@ -1,3 +1,4 @@
+import { enterPageFullscreen, isPageFullscreen } from '../video/controls.js';
 import { VideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { overlayPlacementController } from './overlay-geometry.js';
@@ -33,7 +34,8 @@ export interface AutoNextEpisodeHandle
  * 已是最後一集時不倒數、不切換，改顯示「已經是最後一集」常駐提示
  * （不主動消失，由取消按鈕或取消勾選關閉）；倒數提示會併入下一集名稱（不存在時省略）。
  *
- * 另提供就緒自動播放選項：勾選時，切換下一集後於影片就緒（canplay）時自動播放。
+ * 另提供就緒自動播放選項：勾選時，切換下一集後於影片就緒（canplay）時自動播放；
+ * 切換前若處於網頁全螢幕（播放器的網頁全螢幕功能），就緒後一併恢復全螢幕再播放。
  *
  * 倒數可經取消按鈕取消；取消勾選亦會取消倒數。
  * 播放結束偵測沿用 watchVideoState，故 video 元素重建時自動重新綁定。
@@ -52,6 +54,9 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 	/** 影片就緒自動播放的狀態監聽解除函式；尚未觸發或已觸發完成時為 null */
 	let pendingAutoplayWatch: (() => void) | null = null;
+
+	/** 切換後是否需恢復網頁全螢幕：倒數啟動或歸零點擊前曾處於網頁全螢幕即為 true */
+	let resumePageFullscreen = false;
 
 	/** 倒數顯示：固定於畫面右側中間的獨立元素，large 字級與醒目紅底 */
 	const countdownDisplay = document.createElement('div');
@@ -135,6 +140,7 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 	 * 觸發自動下一集後，等待影片就緒（canplay）即自動播放；
 	 * 沿用 watchVideoState，故切換過程重建 video 元素時自動重新綁定。
 	 * 播放請求被瀏覽器自動播放政策拒絕時靜默忽略，不中斷後續流程。
+	 * 切換前曾處於網頁全螢幕（resumePageFullscreen）時，就緒後先恢復全螢幕再播放。
 	 */
 	function playVideoWhenReady(): void
 	{
@@ -162,6 +168,12 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 			const video = getVideoElement();
 
+			/** 切換過程可能退出網頁全螢幕，就緒後重新啟動（仍處於全螢幕時略過） */
+			if (resumePageFullscreen && !isPageFullscreen())
+			{
+				void enterPageFullscreen().catch(() => undefined);
+			}
+
 			if (video && video.paused)
 			{
 				void video.play().catch(() => undefined);
@@ -183,6 +195,9 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 			return;
 		}
+
+		/** 記錄目前網頁全螢幕狀態：切換後可能被退出，於影片就緒時恢復 */
+		resumePageFullscreen = isPageFullscreen();
 
 		/** 下一集名稱：倒數期間集數資訊面板已讓位隱藏，併入倒數提示讓使用者得知切換目標 */
 		const nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(followingIndex));
@@ -211,6 +226,9 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 					return;
 				}
+
+				/** 點擊前再取一次網頁全螢幕狀態（倒數期間可能被手動切換全螢幕） */
+				resumePageFullscreen = resumePageFullscreen || isPageFullscreen();
 
 				clickEpisodeButtonInActiveGroup(targetIndex);
 

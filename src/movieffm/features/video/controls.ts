@@ -58,8 +58,14 @@ export function enterFullscreen(): Promise<void>
 	return video ? video.requestFullscreen() : Promise.reject(new Error('VideoStateDetect: video element not found'));
 }
 
-/** 網頁全螢幕（文件層級）；同樣需由使用者手勢觸發 */
+/** 網頁全螢幕（document 層級）；同樣需由使用者手勢觸發 */
 export function enterPageFullscreen(): Promise<void>
 {
 	return document.documentElement.requestFullscreen();
+}
+
+/** 是否目前為網頁全螢幕（document 層級全螢幕，即播放器網頁全螢幕功能所使用的模式） */
+export function isPageFullscreen(): boolean
+{
+	return document.fullscreenElement === document.documentElement;
 }
