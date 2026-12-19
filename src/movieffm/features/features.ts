@@ -1,4 +1,5 @@
 import { GM_addStyle } from '../../lib/dom/dom.js';
+import { LIST_ITEM_SELECTOR } from './list-item-info.js';
 
 /**
  * 已完結動漫項目的邊框樣式
@@ -30,7 +31,7 @@ export const HIGHLIGHT_CSS = `
  */
 export function highlightCompletedItems(): void
 {
-	const items = document.querySelectorAll('.module .content .items .item');
+	const items = document.querySelectorAll(LIST_ITEM_SELECTOR);
 
 	items.forEach((item) =>
 	{
