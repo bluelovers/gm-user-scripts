@@ -14,7 +14,7 @@ const EPISODE_INFO_PANEL_ID = 'vsd-episode-info-panel';
 const EPISODE_INFO_PANEL_STYLE = 'position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: rgba(0, 0, 0, 0.75); color: #ffffff; font-size: 16px; line-height: 1.9; padding: 16px 20px; border-radius: 8px; user-select: none; transition: opacity 0.25s ease;';
 
 /** 集數資訊面板的控制代碼 */
-export interface EpisodeInfoPanelHandle
+export interface IEpisodeInfoPanelHandle
 {
 	/** 面板元素 */
 	panel: HTMLDivElement;
@@ -71,7 +71,7 @@ export function getButtonName(button: Element | null): string
  *
  * @returns 控制面板；頁面上已存在面板時為 null
  */
-export function createEpisodeInfoPanel(): EpisodeInfoPanelHandle | null
+export function createEpisodeInfoPanel(): IEpisodeInfoPanelHandle | null
 {
 	/** 避免重複掛載：頁面上已存在面板時不再建立 */
 	if (document.getElementById(EPISODE_INFO_PANEL_ID))

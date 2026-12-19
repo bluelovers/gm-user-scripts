@@ -14,7 +14,7 @@ export const EPISODE_ACTIVE_CLASS = 'active';
 export const EPISODE_GROUP_SELECTOR = '.sourcelist';
 
 /** 片源按鈕的結構資訊：名稱與排序的意義由呼叫端自行決定 */
-export interface SourceButtonStructure
+export interface ISourceButtonStructure
 {
 	/** 按鈕於 DOM 順序中的序列索引 */
 	index: number;
@@ -24,7 +24,7 @@ export interface SourceButtonStructure
 }
 
 /** 各集按鈕組的結構資訊：以分組為單位，不使用按鈕名稱 */
-export interface EpisodeButtonGroupStructure
+export interface IEpisodeButtonGroupStructure
 {
 	/** 分組於 DOM 順序中的序列索引 */
 	groupIndex: number;
@@ -42,7 +42,7 @@ export interface EpisodeButtonGroupStructure
  *
  * @returns 依 DOM 順序排列的片源按鈕結構
  */
-export function getSourceButtons(): SourceButtonStructure[]
+export function getSourceButtons(): ISourceButtonStructure[]
 {
 	return Array.from(document.querySelectorAll(SOURCE_BUTTON_SELECTOR)).map((button, index) => ({
 		index,
@@ -56,7 +56,7 @@ export function getSourceButtons(): SourceButtonStructure[]
  *
  * @returns 依 DOM 順序排列的各集按鈕組結構；activeIndex 無作用中按鈕時為 -1
  */
-export function getEpisodeButtonGroups(): EpisodeButtonGroupStructure[]
+export function getEpisodeButtonGroups(): IEpisodeButtonGroupStructure[]
 {
 	return Array.from(document.querySelectorAll(EPISODE_GROUP_SELECTOR)).map((group, groupIndex) =>
 	{
@@ -89,7 +89,7 @@ export function getCurrentSourceIndex(): number
 }
 
 /** 含作用中集數按鈕的分組結構；無作用中集數時為 undefined */
-function findActiveEpisodeGroup(): EpisodeButtonGroupStructure | undefined
+function findActiveEpisodeGroup(): IEpisodeButtonGroupStructure | undefined
 {
 	return getEpisodeButtonGroups().find((group) => group.activeIndex !== -1);
 }

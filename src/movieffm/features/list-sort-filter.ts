@@ -4,7 +4,7 @@ import {
 	dateToNumber,
 	detectItemInfo,
 } from './list-item-info.js';
-import type { ListItemInfo } from './list-item-info.js';
+import type { IListItemInfo } from './list-item-info.js';
 
 /** 內建排序列選擇器：.filters 內的過濾列；同型 ul.filter 於頁面上有多列（頻道、類型、地區、年份、排序），須以「排序」標籤辨識 */
 const SORT_BAR_SELECTOR = 'ul.filter';
@@ -26,42 +26,39 @@ const LIST_CONTROLS_STYLE = 'display: flex; flex-wrap: wrap; gap: 8px; align-ite
 const FILTER_ALL_VALUE = '';
 
 /** 列表排序模式：選項值的單一來源 */
-const ListSortMode = Object.freeze({
-	DEFAULT: '',
-	YEAR_DESC: 'year-desc',
-	YEAR_ASC: 'year-asc',
-	DATE_DESC: 'date-desc',
-	DATE_ASC: 'date-asc',
-	TITLE_ASC: 'title-asc',
-	TITLE_DESC: 'title-desc',
-} as const);
+enum EnumListSortMode {
+	DEFAULT = '',
+	YEAR_DESC = 'year-desc',
+	YEAR_ASC = 'year-asc',
+	DATE_DESC = 'date-desc',
+	DATE_ASC = 'date-asc',
+	TITLE_ASC = 'title-asc',
+	TITLE_DESC = 'title-desc',
+}
 
-/** 列表排序模式值 */
-type ListSortModeValue = typeof ListSortMode[keyof typeof ListSortMode];
-
-/** 排序選項：value 為 ListSortMode 值，label 為顯示文字 */
-const SORT_OPTIONS: { value: ListSortModeValue; label: string }[] = [
-	{ value: ListSortMode.DEFAULT, label: '預設' },
-	{ value: ListSortMode.YEAR_DESC, label: '年份 由新到舊' },
-	{ value: ListSortMode.YEAR_ASC, label: '年份 由舊到新' },
-	{ value: ListSortMode.DATE_DESC, label: '日期 由新到舊' },
-	{ value: ListSortMode.DATE_ASC, label: '日期 由舊到新' },
-	{ value: ListSortMode.TITLE_ASC, label: '標題 由A到Z' },
-	{ value: ListSortMode.TITLE_DESC, label: '標題 由Z到A' },
+/** 排序選項：value 為 EnumListSortMode 值，label 為顯示文字 */
+const SORT_OPTIONS: { value: EnumListSortMode; label: string }[] = [
+	{ value: EnumListSortMode.DEFAULT, label: '預設' },
+	{ value: EnumListSortMode.YEAR_DESC, label: '年份 由新到舊' },
+	{ value: EnumListSortMode.YEAR_ASC, label: '年份 由舊到新' },
+	{ value: EnumListSortMode.DATE_DESC, label: '日期 由新到舊' },
+	{ value: EnumListSortMode.DATE_ASC, label: '日期 由舊到新' },
+	{ value: EnumListSortMode.TITLE_ASC, label: '標題 由A到Z' },
+	{ value: EnumListSortMode.TITLE_DESC, label: '標題 由Z到A' },
 ];
 
 /** 排序過濾的輸入：單一項目與其解析結果 */
-interface ListEntry
+interface IListEntry
 {
 	/** 列表項目元素 */
 	item: HTMLElement;
 
 	/** 該項目的解析結果 */
-	info: ListItemInfo;
+	info: IListItemInfo;
 }
 
 /** 收集容器內所有項目與其解析結果 */
-function collectEntries(container: HTMLElement): ListEntry[]
+function collectEntries(container: HTMLElement): IListEntry[]
 {
 	return Array.from(container.querySelectorAll<HTMLElement>(LIST_ITEM_SELECTOR)).map((item) => ({
 		item,
@@ -114,7 +111,7 @@ function compareTitleValues(a: string | undefined, b: string | undefined, descen
 }
 
 /** 依模式取出排序鍵（年份或日期的數值表示） */
-function getSortKey(entry: ListEntry, useDate: boolean): number | undefined
+function getSortKey(entry: IListEntry, useDate: boolean): number | undefined
 {
 	return useDate ? dateToNumber(entry.info.date) : entry.info.year;
 }
@@ -189,7 +186,7 @@ export function mountListSortFilter(): void
 	const countDisplay = document.createElement('span');
 	controls.appendChild(countDisplay);
 
-	let sortMode: ListSortModeValue = ListSortMode.DEFAULT;
+	let sortMode: EnumListSortMode = EnumListSortMode.DEFAULT;
 	let yearFilter = FILTER_ALL_VALUE;
 	let genreFilter = FILTER_ALL_VALUE;
 
@@ -197,13 +194,13 @@ export function mountListSortFilter(): void
 	function apply(): void
 	{
 		const current = collectEntries(itemsContainer);
-		const useDate = sortMode === ListSortMode.DATE_DESC || sortMode === ListSortMode.DATE_ASC;
-		const useTitle = sortMode === ListSortMode.TITLE_ASC || sortMode === ListSortMode.TITLE_DESC;
-		const descending = sortMode === ListSortMode.YEAR_DESC || sortMode === ListSortMode.DATE_DESC || sortMode === ListSortMode.TITLE_DESC;
+		const useDate = sortMode === EnumListSortMode.DATE_DESC || sortMode === EnumListSortMode.DATE_ASC;
+		const useTitle = sortMode === EnumListSortMode.TITLE_ASC || sortMode === EnumListSortMode.TITLE_DESC;
+		const descending = sortMode === EnumListSortMode.YEAR_DESC || sortMode === EnumListSortMode.DATE_DESC || sortMode === EnumListSortMode.TITLE_DESC;
 
 		let ordered: HTMLElement[];
 
-		if (sortMode === ListSortMode.DEFAULT)
+		if (sortMode === EnumListSortMode.DEFAULT)
 		{
 			/** 以掛載時順序還原，掛載後才出現的項目維持現有相對順序接在後方 */
 			const originalSet = new Set(originalOrder);
@@ -246,7 +243,7 @@ export function mountListSortFilter(): void
 
 	sortSelect.addEventListener('change', () =>
 	{
-		sortMode = sortSelect.value as ListSortModeValue;
+		sortMode = sortSelect.value as EnumListSortMode;
 		apply();
 	});
 

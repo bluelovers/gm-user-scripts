@@ -40,7 +40,7 @@ const YEAR_PATTERN = /^\d{4}$/;
 /** 日期字串：YYYY/MM/DD 或 YYYY-MM-DD，分隔符相容兩種寫法 */
 const DATE_PATTERN = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/;
 
-export interface ListItemInfo
+export interface IListItemInfo
 {
 	/** 標題名稱 */
 	name?: string;
@@ -120,7 +120,7 @@ export function dateToNumber(date: string | undefined): number | undefined
  * @param item - 列表項目元素
  * @returns 項目資訊
  */
-export function detectItemInfo(item: Element): ListItemInfo
+export function detectItemInfo(item: Element): IListItemInfo
 {
 	const titleLink = item.querySelector<HTMLAnchorElement>(ITEM_TITLE_SELECTOR);
 	const dateMatch = item.querySelector(ITEM_DATE_SELECTOR)?.textContent?.trim().match(DATE_PATTERN);
@@ -159,7 +159,7 @@ export function detectItemInfo(item: Element): ListItemInfo
  *
  * @returns 項目資訊
  */
-export function detectFirstItemInfo(): ListItemInfo | undefined
+export function detectFirstItemInfo(): IListItemInfo | undefined
 {
 	const item = document.querySelector(LIST_ITEM_SELECTOR);
 

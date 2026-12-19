@@ -4,10 +4,10 @@ import {
 	unwatchOverlayState,
 	watchOverlayState,
 } from './overlay-geometry.js';
-import type { OverlayPointerState } from './overlay-geometry.js';
+import type { IOverlayPointerState } from './overlay-geometry.js';
 
 /** 覆蓋層顯示狀態控制器的對外操作 */
-export interface OverlayVisibilityController
+export interface IOverlayVisibilityController
 {
 	/** 登記覆蓋層：與播放器矩形重疊時透明化，指標移入其範圍才顯示 */
 	register(element: HTMLElement): void;
@@ -28,7 +28,7 @@ function pointerIsInside(element: HTMLElement, x: number, y: number): boolean
  * 顯示狀態套用行為：與播放器矩形不重疊時還原預設樣式；
  * 重疊時透明化隱藏，指標已取得座標且落在覆蓋層範圍內才顯示。
  */
-function applyOverlayVisibility(overlay: HTMLElement, pointer: OverlayPointerState): void
+function applyOverlayVisibility(overlay: HTMLElement, pointer: IOverlayPointerState): void
 {
 	const playerRect = getPlayerRect();
 	const overlayRect = overlay.getBoundingClientRect();
@@ -64,7 +64,7 @@ function resetOverlayVisibility(overlay: HTMLElement): void
  * 故覆蓋層處於 pointer-events: none 時仍能因懸停而顯示。
  * 與定位行為各自獨立登記，同一覆蓋層可同時具備兩者。
  */
-export const overlayVisibilityController: OverlayVisibilityController = {
+export const overlayVisibilityController: IOverlayVisibilityController = {
 	register: function registerOverlayVisibility(element: HTMLElement): void
 	{
 		watchOverlayState(element, applyOverlayVisibility, resetOverlayVisibility);

@@ -1,4 +1,4 @@
-import { VideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
+import { EnumVideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { enterPlayerPageFullscreen, isPlayerPageFullscreen } from './page-fullscreen.js';
 import { PLAYER_WRAPPER_SELECTOR, overlayPlacementController } from './overlay-geometry.js';
@@ -15,7 +15,7 @@ const AUTO_NEXT_COUNTDOWN_ID = 'vsd-auto-next-countdown';
 const AUTO_NEXT_COUNTDOWN_SECONDS = 10;
 
 /** 自動切換下一集控制項的控制代碼 */
-export interface AutoNextEpisodeHandle
+export interface IAutoNextEpisodeHandle
 {
 	/** 自動切換下一集勾選框元素 */
 	checkbox: HTMLInputElement;
@@ -43,7 +43,7 @@ export interface AutoNextEpisodeHandle
  *
  * @returns 控制代碼；頁面上已存在控制項時為 null
  */
-export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
+export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 {
 	/** 避免重複掛載：頁面上已存在控制項時不再建立 */
 	if (document.getElementById(AUTO_NEXT_CONTROL_ID))
@@ -157,7 +157,7 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 		pendingAutoplayWatch = watchVideoState((state) =>
 		{
-			if (state !== VideoPlaybackState.LOADED)
+			if (state !== EnumVideoPlaybackState.LOADED)
 			{
 				return;
 			}
@@ -272,7 +272,7 @@ export function createAutoNextEpisodeControl(): AutoNextEpisodeHandle | null
 
 	const disposeWatch = watchVideoState((state) =>
 	{
-		if (state === VideoPlaybackState.ENDED && checkbox.checked)
+		if (state === EnumVideoPlaybackState.ENDED && checkbox.checked)
 		{
 			startCountdown();
 		}

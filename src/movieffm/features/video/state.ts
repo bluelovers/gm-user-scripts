@@ -3,17 +3,14 @@
  *
  * 判定優先順序（由終態往前）：ENDED > PLAYING > PAUSED > LOADED > LOADING
  */
-export const VideoPlaybackState = Object.freeze({
-	LOADING: 'loading',
-	LOADED: 'loaded',
-	PLAYING: 'playing',
-	PAUSED: 'paused',
-	ENDED: 'ended',
-	NO_VIDEO: 'no-video',
-} as const);
-
-/** 影片播放狀態值：狀態偵測結果與狀態回呼共用的型別 */
-export type VideoPlaybackStateValue = typeof VideoPlaybackState[keyof typeof VideoPlaybackState];
+export enum EnumVideoPlaybackState {
+	LOADING = 'loading',
+	LOADED = 'loaded',
+	PLAYING = 'playing',
+	PAUSED = 'paused',
+	ENDED = 'ended',
+	NO_VIDEO = 'no-video',
+}
 
 /** 播放器 video 元素選擇器：本站使用 ArtPlayer.js，其內部影片元素為 .art-video */
 const VIDEO_ELEMENT_SELECTOR = 'video.art-video';
@@ -33,42 +30,42 @@ export function getVideoElement(): HTMLVideoElement | null
 /**
  * 判定目前影片狀態。
  *
- * @returns VideoPlaybackState 的狀態值之一
+ * @returns EnumVideoPlaybackState 的狀態值之一
  */
-export function detectVideoState(): VideoPlaybackStateValue
+export function detectVideoState(): EnumVideoPlaybackState
 {
 	const video = getVideoElement();
 
 	if (!video)
 	{
-		return VideoPlaybackState.NO_VIDEO;
+		return EnumVideoPlaybackState.NO_VIDEO;
 	}
 
 	/** ended 為真時 paused 亦為真，故播放結束必須優先於暫停判定 */
 	if (video.ended)
 	{
-		return VideoPlaybackState.ENDED;
+		return EnumVideoPlaybackState.ENDED;
 	}
 
 	/** readyState 3 (HAVE_FUTURE_DATA) 以上代表資料已能流暢播放 */
 	if (!video.paused && video.readyState >= 3)
 	{
-		return VideoPlaybackState.PLAYING;
+		return EnumVideoPlaybackState.PLAYING;
 	}
 
 	/** 以 currentTime > 0 區分「暫停」與「尚未開始播放」 */
 	if (video.paused && video.currentTime > 0)
 	{
-		return VideoPlaybackState.PAUSED;
+		return EnumVideoPlaybackState.PAUSED;
 	}
 
 	/** readyState 2 (HAVE_CURRENT_DATA) 代表已有可播放的影格資料 */
 	if (video.readyState >= 2)
 	{
-		return VideoPlaybackState.LOADED;
+		return EnumVideoPlaybackState.LOADED;
 	}
 
-	return VideoPlaybackState.LOADING;
+	return EnumVideoPlaybackState.LOADING;
 }
 
 /**
@@ -76,17 +73,17 @@ export function detectVideoState(): VideoPlaybackStateValue
  * 因 ArtPlayer.js 可能重建 video 元素，搭配 MutationObserver
  * 在元素被替換時自動重新掛載監聽器。
  *
- * @param onStateChange 狀態變化回呼，參數為 VideoPlaybackState 值
+ * @param onStateChange 狀態變化回呼，參數為 EnumVideoPlaybackState 值
  * @returns 取消監聽函式
  */
-export function watchVideoState(onStateChange: (state: VideoPlaybackStateValue) => void): () => void
+export function watchVideoState(onStateChange: (state: EnumVideoPlaybackState) => void): () => void
 {
 	/** 事件名稱與狀態值的對應：canplay 代表已可播放，playing 為串流播放中 */
-	const EVENT_STATE_MAP: Record<string, VideoPlaybackStateValue> = Object.freeze({
-		canplay: VideoPlaybackState.LOADED,
-		playing: VideoPlaybackState.PLAYING,
-		pause: VideoPlaybackState.PAUSED,
-		ended: VideoPlaybackState.ENDED,
+	const EVENT_STATE_MAP: Record<string, EnumVideoPlaybackState> = Object.freeze({
+		canplay: EnumVideoPlaybackState.LOADED,
+		playing: EnumVideoPlaybackState.PLAYING,
+		pause: EnumVideoPlaybackState.PAUSED,
+		ended: EnumVideoPlaybackState.ENDED,
 	});
 
 	let boundElement: HTMLVideoElement | null = null;

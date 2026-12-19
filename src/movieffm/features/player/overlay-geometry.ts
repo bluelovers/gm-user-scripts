@@ -14,7 +14,7 @@ const OVERLAY_DEFAULT_BOTTOM_PX = 16;
 const OVERLAY_AVOID_MARGIN_PX = 16;
 
 /** 矩形邊界：以視窗座標表示的上下左右範圍 */
-export type RectBounds = {
+export type IRectBounds = {
 	/** 左邊界 */
 	left: number;
 
@@ -29,7 +29,7 @@ export type RectBounds = {
 };
 
 /** 指標座標狀態：覆蓋層行為據此判斷指標是否懸停於其範圍內 */
-export type OverlayPointerState = {
+export type IOverlayPointerState = {
 	/** 是否已取得指標座標（頁面尚未移動過指標時為 false） */
 	hasPosition: boolean;
 
@@ -41,23 +41,23 @@ export type OverlayPointerState = {
 };
 
 /** 覆蓋層狀態套用行為：依幾何條件寫入或還原覆蓋層樣式 */
-export type OverlayStateBehavior = (overlay: HTMLElement, pointer: OverlayPointerState) => void;
+export type IOverlayStateBehavior = (overlay: HTMLElement, pointer: IOverlayPointerState) => void;
 
 /** 覆蓋層狀態解除時的還原行為：清除該行為寫入的樣式 */
-export type OverlayStateReset = (overlay: HTMLElement) => void;
+export type IOverlayStateReset = (overlay: HTMLElement) => void;
 
 /** 已登記的覆蓋層狀態行為：同一元素可同時掛載多種行為（如定位與顯示狀態） */
-interface OverlayStateRegistration
+interface IOverlayStateRegistration
 {
 	/** 狀態套用函式：以函式身份識別行為 */
-	apply: OverlayStateBehavior;
+	apply: IOverlayStateBehavior;
 
 	/** 行為解除時的樣式還原函式 */
-	reset: OverlayStateReset;
+	reset: IOverlayStateReset;
 }
 
 /** 覆蓋層定位控制器的對外操作 */
-export interface OverlayPlacementController
+export interface IOverlayPlacementController
 {
 	/** 登記覆蓋層為偏移定位行為：預設右下角，與播放器控制區重疊時上移避開 */
 	register(element: HTMLElement): void;
@@ -67,13 +67,13 @@ export interface OverlayPlacementController
 }
 
 /** 判斷兩個矩形是否重疊 */
-export function rectsOverlap(a: RectBounds, b: RectBounds): boolean
+export function rectsOverlap(a: IRectBounds, b: IRectBounds): boolean
 {
 	return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 /** 取得播放器容器矩形：容器可能重建，故每次重新查詢 */
-export function getPlayerRect(): RectBounds | null
+export function getPlayerRect(): IRectBounds | null
 {
 	const player = document.querySelector(PLAYER_WRAPPER_SELECTOR);
 
@@ -81,9 +81,9 @@ export function getPlayerRect(): RectBounds | null
 }
 
 /** 取得播放器底部控制區矩形（控制元素矩形的聯集）；無控制元素時為 null */
-function getPlayerControlAreaRect(): RectBounds | null
+function getPlayerControlAreaRect(): IRectBounds | null
 {
-	let bounds: RectBounds | null = null;
+	let bounds: IRectBounds | null = null;
 
 	for (const selector of PLAYER_CONTROL_AREA_SELECTORS)
 	{
@@ -125,7 +125,7 @@ function getPlayerControlAreaRect(): RectBounds | null
  * @param bottomPx - 預期的底部偏移（像素）
  * @returns 覆蓋層在該偏移下的矩形邊界
  */
-function getOverlayRectAtBottom(overlay: HTMLElement, bottomPx: number): RectBounds
+function getOverlayRectAtBottom(overlay: HTMLElement, bottomPx: number): IRectBounds
 {
 	const rect = overlay.getBoundingClientRect();
 
@@ -138,7 +138,7 @@ function getOverlayRectAtBottom(overlay: HTMLElement, bottomPx: number): RectBou
 }
 
 /** 已登記的覆蓋層狀態行為：元素 → 其掛載的行為清單 */
-const registeredOverlays = new Map<HTMLElement, OverlayStateRegistration[]>();
+const registeredOverlays = new Map<HTMLElement, IOverlayStateRegistration[]>();
 
 let lastPointerX = 0;
 let lastPointerY = 0;
@@ -147,7 +147,7 @@ let isWatching = false;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 /** 取得目前指標座標狀態：供各覆蓋層行為判斷懸停 */
-function getOverlayPointerState(): OverlayPointerState
+function getOverlayPointerState(): IOverlayPointerState
 {
 	return {
 		hasPosition: hasPointerPosition,
@@ -220,7 +220,7 @@ function stopWatching(): void
  * @param apply - 狀態套用行為
  * @param reset - 行為解除時的樣式還原
  */
-export function watchOverlayState(element: HTMLElement, apply: OverlayStateBehavior, reset: OverlayStateReset): void
+export function watchOverlayState(element: HTMLElement, apply: IOverlayStateBehavior, reset: IOverlayStateReset): void
 {
 	let registrations = registeredOverlays.get(element);
 
@@ -253,7 +253,7 @@ export function watchOverlayState(element: HTMLElement, apply: OverlayStateBehav
  * @param element - 覆蓋層元素
  * @param apply - 掛載時傳入的狀態套用行為
  */
-export function unwatchOverlayState(element: HTMLElement, apply: OverlayStateBehavior): void
+export function unwatchOverlayState(element: HTMLElement, apply: IOverlayStateBehavior): void
 {
 	const registrations = registeredOverlays.get(element);
 
@@ -309,7 +309,7 @@ function resetCheckboxPlacement(overlay: HTMLElement): void
  * 覆蓋層定位控制器：以輪詢檢查覆蓋層幾何狀態並套用定位，
  * 幾何條件不成立時還原預設底部偏移。
  */
-export const overlayPlacementController: OverlayPlacementController = {
+export const overlayPlacementController: IOverlayPlacementController = {
 	register: function registerOverlayPlacement(element: HTMLElement): void
 	{
 		watchOverlayState(element, applyCheckboxPlacement, resetCheckboxPlacement);
