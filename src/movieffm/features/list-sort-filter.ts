@@ -6,8 +6,18 @@ import {
 } from './list-item-info.js';
 import type { ListItemInfo } from './list-item-info.js';
 
-/** 內建排序列選擇器：本工具列掛載於其下方 */
+/** 內建排序列選擇器：.filters 內的過濾列；同型 ul.filter 於頁面上有多列（頻道、類型、地區、年份、排序），須以「排序」標籤辨識 */
 const SORT_BAR_SELECTOR = 'ul.filter';
+
+/** 排序列的辨識標籤：首個 span 文字以「排序」開頭 */
+const SORT_BAR_LABEL_PREFIX = '排序';
+
+/** 找出排序列；排序列不存在的頁面（如播放頁）回傳 undefined */
+function findSortBar(): HTMLElement | undefined
+{
+	return Array.from(document.querySelectorAll<HTMLElement>(SORT_BAR_SELECTOR))
+		.find((bar) => bar.querySelector('span')?.textContent?.trim().startsWith(SORT_BAR_LABEL_PREFIX));
+}
 
 /** 列表工具列樣式：緊湊單列，貼附於站方排序列之下 */
 const LIST_CONTROLS_STYLE = 'display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; font-size: 14px;';
@@ -22,6 +32,8 @@ const ListSortMode = Object.freeze({
 	YEAR_ASC: 'year-asc',
 	DATE_DESC: 'date-desc',
 	DATE_ASC: 'date-asc',
+	TITLE_ASC: 'title-asc',
+	TITLE_DESC: 'title-desc',
 } as const);
 
 /** 列表排序模式值 */
@@ -34,6 +46,8 @@ const SORT_OPTIONS: { value: ListSortModeValue; label: string }[] = [
 	{ value: ListSortMode.YEAR_ASC, label: '年份 由舊到新' },
 	{ value: ListSortMode.DATE_DESC, label: '日期 由新到舊' },
 	{ value: ListSortMode.DATE_ASC, label: '日期 由舊到新' },
+	{ value: ListSortMode.TITLE_ASC, label: '標題 由A到Z' },
+	{ value: ListSortMode.TITLE_DESC, label: '標題 由Z到A' },
 ];
 
 /** 排序過濾的輸入：單一項目與其解析結果 */
@@ -76,6 +90,29 @@ function compareSortValues(a: number | undefined, b: number | undefined, descend
 	return descending ? b - a : a - b;
 }
 
+/** 比較標題：以 zh-Hant 語系規則比較，缺標題固定排後且不受排序方向影響 */
+function compareTitleValues(a: string | undefined, b: string | undefined, descending: boolean): number
+{
+	if (a === undefined && b === undefined)
+	{
+		return 0;
+	}
+
+	if (a === undefined)
+	{
+		return 1;
+	}
+
+	if (b === undefined)
+	{
+		return -1;
+	}
+
+	const result = a.localeCompare(b, 'zh-Hant');
+
+	return descending ? -result : result;
+}
+
 /** 依模式取出排序鍵（年份或日期的數值表示） */
 function getSortKey(entry: ListEntry, useDate: boolean): number | undefined
 {
@@ -105,15 +142,15 @@ function createSelect(controls: HTMLDivElement, labelText: string, options: { va
 }
 
 /**
- * 掛載列表排序／過濾工具列於站方排序列之下。
+ * 掛載列表排序／過濾工具列緊鄰於站方排序列之下。
  * 站方內建排序／過濾為伺服端且有缺陷（如明明屬於 2026 的項目，
  * 在過濾 2026 時消失），故改以本地解析的 year / date / genres
  * 就地重排與隱藏，不仰賴伺服端結果。
- * 內建排序列不存在的頁面（如播放頁）不掛載。
+ * 排序列不存在的頁面（如播放頁）不掛載。
  */
 export function mountListSortFilter(): void
 {
-	const sortBar = document.querySelector(SORT_BAR_SELECTOR);
+	const sortBar = findSortBar();
 	const container = document.querySelector<HTMLElement>(LIST_ITEMS_SELECTOR);
 
 	if (!sortBar || !container)
@@ -148,6 +185,10 @@ export function mountListSortFilter(): void
 		...genres.map((genre) => ({ value: genre, label: genre })),
 	]);
 
+	/** 符合／隱藏計數：過濾條件變更時顯式回饋結果 */
+	const countDisplay = document.createElement('span');
+	controls.appendChild(countDisplay);
+
 	let sortMode: ListSortModeValue = ListSortMode.DEFAULT;
 	let yearFilter = FILTER_ALL_VALUE;
 	let genreFilter = FILTER_ALL_VALUE;
@@ -157,7 +198,8 @@ export function mountListSortFilter(): void
 	{
 		const current = collectEntries(itemsContainer);
 		const useDate = sortMode === ListSortMode.DATE_DESC || sortMode === ListSortMode.DATE_ASC;
-		const descending = sortMode === ListSortMode.YEAR_DESC || sortMode === ListSortMode.DATE_DESC;
+		const useTitle = sortMode === ListSortMode.TITLE_ASC || sortMode === ListSortMode.TITLE_DESC;
+		const descending = sortMode === ListSortMode.YEAR_DESC || sortMode === ListSortMode.DATE_DESC || sortMode === ListSortMode.TITLE_DESC;
 
 		let ordered: HTMLElement[];
 
@@ -168,6 +210,12 @@ export function mountListSortFilter(): void
 			const lateItems = current.map((entry) => entry.item).filter((item) => !originalSet.has(item));
 			ordered = [...originalOrder.filter((item) => itemsContainer.contains(item)), ...lateItems];
 		}
+		else if (useTitle)
+		{
+			ordered = [...current]
+				.sort((a, b) => compareTitleValues(a.info.name, b.info.name, descending))
+				.map((entry) => entry.item);
+		}
 		else
 		{
 			ordered = [...current]
@@ -177,13 +225,23 @@ export function mountListSortFilter(): void
 
 		ordered.forEach((item) => itemsContainer.appendChild(item));
 
+		let matched = 0;
+
 		current.forEach(({ item, info }) =>
 		{
 			const matchYear = yearFilter === FILTER_ALL_VALUE || (info.year !== undefined && String(info.year) === yearFilter);
 			const matchGenre = genreFilter === FILTER_ALL_VALUE || info.genres.includes(genreFilter);
+			const isMatched = matchYear && matchGenre;
 
-			item.style.display = matchYear && matchGenre ? '' : 'none';
+			item.style.display = isMatched ? '' : 'none';
+
+			if (isMatched)
+			{
+				matched += 1;
+			}
 		});
+
+		countDisplay.textContent = '共 ' + current.length + '：符合 ' + matched + '、隱藏 ' + (current.length - matched);
 	}
 
 	sortSelect.addEventListener('change', () =>
@@ -203,6 +261,9 @@ export function mountListSortFilter(): void
 		genreFilter = genreSelect.value;
 		apply();
 	});
+
+	/** 掛載即顯示初始計數 */
+	apply();
 
 	sortBar.insertAdjacentElement('afterend', controls);
 }
