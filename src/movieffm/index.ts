@@ -1,6 +1,7 @@
 import { GM_addStyle } from '../lib/dom/dom.js';
 import { HIGHLIGHT_CSS, highlightCompletedItems } from './features/features.js';
 import { LIST_ITEMS_SELECTOR } from './features/list-item-info.js';
+import { openListLinksInNewTab } from './features/list-open-in-new-tab.js';
 import { mountListSortFilter } from './features/list-sort-filter.js';
 import { createAutoNextEpisodeControl } from './features/player/auto-next-episode.js';
 import { createEpisodeInfoPanel } from './features/player/episode-info-panel.js';
@@ -8,12 +9,19 @@ import { getPlayerElement } from './features/player/overlay-geometry.js';
 import { watchSourceClickKeepEpisode } from './features/player/source-switch.js';
 
 /**
- * 列表頁功能：掃描已完結項目並掛載動態重掃，
+ * 列表頁功能：掃描已完結項目與連結新分頁標記並掛載動態重掃，
  * 容器不存在（如播放頁）時僅掃描一次。
  */
-function setupCompletedItemsHighlight(): void
+function setupListFeatures(): void
 {
-	highlightCompletedItems();
+	/** 列表頁單次掃描：項目重繪後需重新套用標記 */
+	const rescanListItems = (): void =>
+	{
+		highlightCompletedItems();
+		openListLinksInNewTab();
+	};
+
+	rescanListItems();
 
 	const container = document.querySelector(LIST_ITEMS_SELECTOR);
 
@@ -22,10 +30,7 @@ function setupCompletedItemsHighlight(): void
 		return;
 	}
 
-	const observer = new MutationObserver(() =>
-	{
-		highlightCompletedItems();
-	});
+	const observer = new MutationObserver(rescanListItems);
 
 	observer.observe(container, {
 		childList: true,
@@ -77,7 +82,7 @@ function main(): void
 {
 	GM_addStyle(HIGHLIGHT_CSS);
 
-	setupCompletedItemsHighlight();
+	setupListFeatures();
 	mountListSortFilter();
 	setupPlayerFeatures();
 }
