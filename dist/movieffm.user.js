@@ -15,6 +15,43 @@
     style.textContent = css, (document.head || document.documentElement).appendChild(style);
   }
 
+  // src/movieffm/features/list-item-info.ts
+  var LIST_ITEMS_SELECTOR = ".module .content .items", LIST_ITEM_SELECTOR = ".module .content .items .item";
+  var ITEM_EPISODE_INFO_SELECTOR = ".upinfo";
+  var YEAR_PATTERN = /^\d{4}$/, DATE_PATTERN = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/;
+  function firstText(item, selector) {
+    return item.querySelector(selector)?.textContent?.trim() || void 0;
+  }
+  function detectYear(item, metadata, dateMatch) {
+    for (let text of metadata)
+      if (YEAR_PATTERN.test(text))
+        return Number(text);
+    let badge = firstText(item, ".update.upyear");
+    if (badge && YEAR_PATTERN.test(badge))
+      return Number(badge);
+    return dateMatch ? Number(dateMatch[1]) : void 0;
+  }
+  function dateToNumber(date) {
+    let match = date?.match(DATE_PATTERN);
+    return match ? Number(match[1]) * 1e4 + Number(match[2]) * 100 + Number(match[3]) : void 0;
+  }
+  function detectItemInfo(item) {
+    let titleLink = item.querySelector(".data h3 a"), dateMatch = item.querySelector(".data span")?.textContent?.trim().match(DATE_PATTERN), metadata = Array.from(item.querySelectorAll(".metadata span")).map((span) => span.textContent?.trim() ?? "").filter((text) => text !== ""), genres = Array.from(item.querySelectorAll(".genres .mta a")).map((anchor) => anchor.textContent?.trim() ?? "").filter((text) => text !== ""), parsedRating = Number.parseFloat(firstText(item, ".rating") ?? ""), rating = Number.isNaN(parsedRating) ? void 0 : parsedRating, synopsis = item.querySelector(".texto")?.textContent?.replace(/\s+/g, " ").trim();
+    return {
+      name: titleLink?.textContent?.trim() || void 0,
+      url: titleLink?.href,
+      year: detectYear(item, metadata, dateMatch),
+      date: dateMatch?.[0],
+      episodeInfo: firstText(item, ".upinfo"),
+      seasonInfo: firstText(item, ".update:not(.upyear)"),
+      quality: firstText(item, ".mepo .quality"),
+      rating,
+      metadata,
+      genres,
+      synopsis: synopsis || void 0
+    };
+  }
+
   // src/movieffm/features/features.ts
   var HIGHLIGHT_CSS = `
 	.item--completed {
@@ -34,8 +71,8 @@
 	}
 `;
   function highlightCompletedItems() {
-    document.querySelectorAll(".module .content .items .item").forEach((item) => {
-      let upinfo = item.querySelector(".upinfo");
+    document.querySelectorAll(LIST_ITEM_SELECTOR).forEach((item) => {
+      let upinfo = item.querySelector(ITEM_EPISODE_INFO_SELECTOR);
       if (!upinfo)
         return;
       if ((upinfo.textContent?.trim() ?? "").startsWith("全")) {
@@ -48,24 +85,151 @@
     });
   }
 
+  // src/lib/event/event.ts
+  function _uf_done(event, mode) {
+    if (event.stopPropagation(), !mode)
+      event.preventDefault();
+  }
+
+  // src/movieffm/features/list-keyboard-navigation.ts
+  var PREV_PAGE_ARROW_ID = "prevpagination", NEXT_PAGE_ARROW_ID = "nextpagination", EDITABLE_TARGET_SELECTOR = "input, select, textarea, [contenteditable]";
+  function isEditableTarget(target) {
+    return target instanceof Element && target.closest(EDITABLE_TARGET_SELECTOR) !== null;
+  }
+  function findPageArrow(arrowId) {
+    return document.getElementById(arrowId)?.closest("a") ?? null;
+  }
+  function resolvePageArrow(key) {
+    if (key === 33 /* PageUp */ || key === 37 /* Left */)
+      return findPageArrow(PREV_PAGE_ARROW_ID);
+    if (key === 34 /* PageDown */ || key === 39 /* Right */)
+      return findPageArrow(NEXT_PAGE_ARROW_ID);
+    return null;
+  }
+  function mountListKeyboardNavigation() {
+    window.addEventListener("keydown", (event) => {
+      if (isEditableTarget(event.target))
+        return;
+      let link = resolvePageArrow(event.keyCode || event.which);
+      if (!link)
+        return;
+      _uf_done(event), link.click();
+    });
+  }
+
+  // src/movieffm/features/list-open-in-new-tab.ts
+  var LINK_TARGET = "_blank", LINK_REL = "noopener";
+  function openListLinksInNewTab() {
+    document.querySelectorAll(LIST_ITEM_SELECTOR).forEach((item) => {
+      item.querySelectorAll("a").forEach((link) => {
+        link.target = LINK_TARGET, link.rel = LINK_REL;
+      });
+    });
+  }
+
+  // src/movieffm/features/list-sort-filter.ts
+  var SORT_BAR_SELECTOR = "ul.filter", SORT_BAR_LABEL_PREFIX = "排序";
+  function findSortBar() {
+    return Array.from(document.querySelectorAll(SORT_BAR_SELECTOR)).find((bar) => bar.querySelector("span")?.textContent?.trim().startsWith(SORT_BAR_LABEL_PREFIX));
+  }
+  var LIST_CONTROLS_STYLE = "display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; font-size: 14px;", FILTER_ALL_VALUE = "";
+  var SORT_OPTIONS = [
+    { value: "" /* DEFAULT */, label: "預設" },
+    { value: "year-desc" /* YEAR_DESC */, label: "年份 由新到舊" },
+    { value: "year-asc" /* YEAR_ASC */, label: "年份 由舊到新" },
+    { value: "date-desc" /* DATE_DESC */, label: "日期 由新到舊" },
+    { value: "date-asc" /* DATE_ASC */, label: "日期 由舊到新" },
+    { value: "title-asc" /* TITLE_ASC */, label: "標題 由A到Z" },
+    { value: "title-desc" /* TITLE_DESC */, label: "標題 由Z到A" }
+  ];
+  function collectEntries(container) {
+    return Array.from(container.querySelectorAll(LIST_ITEM_SELECTOR)).map((item) => ({
+      item,
+      info: detectItemInfo(item)
+    }));
+  }
+  function compareSortValues(a, b, descending) {
+    if (a === void 0 && b === void 0)
+      return 0;
+    if (a === void 0)
+      return 1;
+    if (b === void 0)
+      return -1;
+    return descending ? b - a : a - b;
+  }
+  function compareTitleValues(a, b, descending) {
+    if (a === void 0 && b === void 0)
+      return 0;
+    if (a === void 0)
+      return 1;
+    if (b === void 0)
+      return -1;
+    let result = a.localeCompare(b, "zh-Hant");
+    return descending ? -result : result;
+  }
+  function getSortKey(entry, useDate) {
+    return useDate ? dateToNumber(entry.info.date) : entry.info.year;
+  }
+  function createSelect(controls, labelText, options) {
+    let label = document.createElement("label");
+    label.textContent = labelText;
+    let select = document.createElement("select");
+    return options.forEach(({ value, label: optionLabel }) => {
+      let option = document.createElement("option");
+      option.value = value, option.textContent = optionLabel, select.appendChild(option);
+    }), label.appendChild(select), controls.appendChild(label), select;
+  }
+  function mountListSortFilter() {
+    let sortBar = findSortBar(), container = document.querySelector(LIST_ITEMS_SELECTOR);
+    if (!sortBar || !container)
+      return;
+    let itemsContainer = container, entries = collectEntries(itemsContainer), originalOrder = entries.map((entry) => entry.item), years = [...new Set(entries.map((entry) => entry.info.year))].filter((year) => year !== void 0).sort((a, b) => b - a), genres = [...new Set(entries.flatMap((entry) => entry.info.genres))], controls = document.createElement("div");
+    controls.style.cssText = LIST_CONTROLS_STYLE;
+    let sortSelect = createSelect(controls, "本頁排序：", SORT_OPTIONS), yearSelect = createSelect(controls, "年份過濾：", [
+      { value: FILTER_ALL_VALUE, label: "全部年份" },
+      ...years.map((year) => ({ value: String(year), label: String(year) }))
+    ]), genreSelect = createSelect(controls, "類型過濾：", [
+      { value: FILTER_ALL_VALUE, label: "全部類型" },
+      ...genres.map((genre) => ({ value: genre, label: genre }))
+    ]), countDisplay = document.createElement("span");
+    controls.appendChild(countDisplay);
+    let sortMode = "" /* DEFAULT */, yearFilter = FILTER_ALL_VALUE, genreFilter = FILTER_ALL_VALUE;
+    function apply() {
+      let current = collectEntries(itemsContainer), useDate = sortMode === "date-desc" /* DATE_DESC */ || sortMode === "date-asc" /* DATE_ASC */, useTitle = sortMode === "title-asc" /* TITLE_ASC */ || sortMode === "title-desc" /* TITLE_DESC */, descending = sortMode === "year-desc" /* YEAR_DESC */ || sortMode === "date-desc" /* DATE_DESC */ || sortMode === "title-desc" /* TITLE_DESC */, ordered;
+      if (sortMode === "" /* DEFAULT */) {
+        let originalSet = new Set(originalOrder), lateItems = current.map((entry) => entry.item).filter((item) => !originalSet.has(item));
+        ordered = [...originalOrder.filter((item) => itemsContainer.contains(item)), ...lateItems];
+      } else if (useTitle)
+        ordered = [...current].sort((a, b) => compareTitleValues(a.info.name, b.info.name, descending)).map((entry) => entry.item);
+      else
+        ordered = [...current].sort((a, b) => compareSortValues(getSortKey(a, useDate), getSortKey(b, useDate), descending)).map((entry) => entry.item);
+      ordered.forEach((item) => itemsContainer.appendChild(item));
+      let matched = 0;
+      current.forEach(({ item, info }) => {
+        let matchYear = yearFilter === FILTER_ALL_VALUE || info.year !== void 0 && String(info.year) === yearFilter, matchGenre = genreFilter === FILTER_ALL_VALUE || info.genres.includes(genreFilter), isMatched = matchYear && matchGenre;
+        if (item.style.display = isMatched ? "" : "none", isMatched)
+          matched += 1;
+      }), countDisplay.textContent = "共 " + current.length + "：符合 " + matched + "、隱藏 " + (current.length - matched);
+    }
+    sortSelect.addEventListener("change", () => {
+      sortMode = sortSelect.value, apply();
+    }), yearSelect.addEventListener("change", () => {
+      yearFilter = yearSelect.value, apply();
+    }), genreSelect.addEventListener("change", () => {
+      genreFilter = genreSelect.value, apply();
+    }), apply(), sortBar.insertAdjacentElement("afterend", controls);
+  }
+
   // src/movieffm/features/video/state.ts
-  var VideoPlaybackState = Object.freeze({
-    LOADING: "loading",
-    LOADED: "loaded",
-    PLAYING: "playing",
-    PAUSED: "paused",
-    ENDED: "ended",
-    NO_VIDEO: "no-video"
-  });
   function getVideoElement() {
     return document.querySelector("video.art-video");
   }
   function watchVideoState(onStateChange) {
     let EVENT_STATE_MAP = Object.freeze({
-      canplay: VideoPlaybackState.LOADED,
-      playing: VideoPlaybackState.PLAYING,
-      pause: VideoPlaybackState.PAUSED,
-      ended: VideoPlaybackState.ENDED
+      canplay: "loaded" /* LOADED */,
+      playing: "playing" /* PLAYING */,
+      pause: "paused" /* PAUSED */,
+      ended: "ended" /* ENDED */
     }), boundElement = null, disposed = !1;
     function bindCurrentElement() {
       let video = getVideoElement();
@@ -86,12 +250,15 @@
   }
 
   // src/movieffm/features/player/overlay-geometry.ts
-  var PLAYER_WRAPPER_SELECTOR = ".art-video-player", PLAYER_CONTROL_AREA_SELECTORS = [".art-control-progress", ".art-controls"];
+  var PLAYER_CONTROL_AREA_SELECTORS = [".art-control-progress", ".art-controls"];
   function rectsOverlap(a, b) {
     return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   }
+  function getPlayerElement() {
+    return document.querySelector(".art-video-player");
+  }
   function getPlayerRect() {
-    let player = document.querySelector(".art-video-player");
+    let player = getPlayerElement();
     return player ? player.getBoundingClientRect() : null;
   }
   function getPlayerControlAreaRect() {
@@ -183,14 +350,17 @@
   function resetCheckboxPlacement(overlay) {
     overlay.style.bottom = "";
   }
-  var overlayPlacementController = {
-    register: function registerOverlayPlacement(element) {
-      watchOverlayState(element, applyCheckboxPlacement, resetCheckboxPlacement);
-    },
-    unregister: function unregisterOverlayPlacement(element) {
-      unwatchOverlayState(element, applyCheckboxPlacement);
-    }
-  };
+  function createOverlayStateController(apply, reset) {
+    return {
+      register: function registerOverlayState(element) {
+        watchOverlayState(element, apply, reset);
+      },
+      unregister: function unregisterOverlayState(element) {
+        unwatchOverlayState(element, apply);
+      }
+    };
+  }
+  var overlayPlacementController = createOverlayStateController(applyCheckboxPlacement, resetCheckboxPlacement);
 
   // src/movieffm/features/player/overlay-visibility.ts
   function pointerIsInside(element, x, y) {
@@ -209,14 +379,7 @@
   function resetOverlayVisibility(overlay) {
     overlay.style.opacity = "", overlay.style.pointerEvents = "";
   }
-  var overlayVisibilityController = {
-    register: function registerOverlayVisibility(element) {
-      watchOverlayState(element, applyOverlayVisibility, resetOverlayVisibility);
-    },
-    unregister: function unregisterOverlayVisibility(element) {
-      unwatchOverlayState(element, applyOverlayVisibility);
-    }
-  };
+  var overlayVisibilityController = createOverlayStateController(applyOverlayVisibility, resetOverlayVisibility);
 
   // src/movieffm/features/player/source-navigation.ts
   var SOURCE_BUTTON_SELECTOR = "a.ctuijian", SOURCE_SELECTED_CLASS = "selected";
@@ -250,14 +413,11 @@
     let activeGroup = findActiveEpisodeGroup();
     return activeGroup ? activeGroup.activeIndex : -1;
   }
-  function nextSequenceIndex(current, count) {
-    if (current === -1 || count === 0)
-      return -1;
-    return (current + 1) % count;
-  }
-  function getNextEpisodeIndex() {
+  function getFollowingEpisodeIndex() {
     let activeGroup = findActiveEpisodeGroup();
-    return activeGroup ? nextSequenceIndex(activeGroup.activeIndex, activeGroup.buttonCount) : -1;
+    if (!activeGroup)
+      return -1;
+    return activeGroup.activeIndex < activeGroup.buttonCount - 1 ? activeGroup.activeIndex + 1 : -1;
   }
   function getEpisodeButtonsInActiveGroup() {
     let activeEpisode = document.querySelector("a.dooplay_player_option.active"), group = activeEpisode ? activeEpisode.closest(".sourcelist") : null;
@@ -304,7 +464,8 @@
     }
     let currentEpisodeValue = createInfoRow("目前集數"), nextEpisodeValue = createInfoRow("下一集"), sourceNameValue = createInfoRow("片源");
     function updateEpisodeInfo() {
-      currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex())), nextEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getNextEpisodeIndex())), sourceNameValue.textContent = getButtonName(document.querySelector(SOURCE_BUTTON_SELECTOR + "." + SOURCE_SELECTED_CLASS));
+      let followingIndex = getFollowingEpisodeIndex();
+      currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex())), nextEpisodeValue.textContent = followingIndex === -1 ? "已是最後一集" : getButtonName(getEpisodeButtonInActiveGroup(followingIndex)), sourceNameValue.textContent = getButtonName(document.querySelector(SOURCE_BUTTON_SELECTOR + "." + SOURCE_SELECTED_CLASS));
     }
     document.body.appendChild(panel), updateEpisodeInfo(), overlayVisibilityController.register(panel);
     let classObserver = new MutationObserver(updateEpisodeInfo);
@@ -316,12 +477,24 @@
     };
   }
 
+  // src/movieffm/features/player/page-fullscreen.ts
+  var PLAYER_PAGE_FULLSCREEN_CLASS = "art-fullscreen-web", PAGE_FULLSCREEN_CONTROL_SELECTOR = ".art-control-fullscreenWeb";
+  function isPlayerPageFullscreen() {
+    let player = getPlayerElement();
+    return player !== null && player.classList.contains(PLAYER_PAGE_FULLSCREEN_CLASS);
+  }
+  function enterPlayerPageFullscreen() {
+    if (isPlayerPageFullscreen())
+      return;
+    document.querySelector(PAGE_FULLSCREEN_CONTROL_SELECTOR)?.click();
+  }
+
   // src/movieffm/features/player/auto-next-episode.ts
   var AUTO_NEXT_CONTROL_ID = "vsd-auto-next-control", AUTO_NEXT_COUNTDOWN_ID = "vsd-auto-next-countdown", AUTO_NEXT_COUNTDOWN_SECONDS = 10;
   function createAutoNextEpisodeControl() {
     if (document.getElementById(AUTO_NEXT_CONTROL_ID))
       return null;
-    let countdownTimer = null, countdownDisplay = document.createElement("div");
+    let countdownTimer = null, pendingAutoplayWatch = null, resumePageFullscreen = !1, resumeFullscreenElement = null, countdownDisplay = document.createElement("div");
     countdownDisplay.id = AUTO_NEXT_COUNTDOWN_ID, countdownDisplay.style.cssText = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: #ff3b30; color: #ffffff; font-size: 32px; font-weight: bold; padding: 24px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); text-align: center; user-select: none;", countdownDisplay.style.display = "none";
     let countdownText = document.createElement("span");
     countdownDisplay.appendChild(countdownText);
@@ -329,23 +502,71 @@
     cancelButton.type = "button", cancelButton.textContent = "取消", cancelButton.style.cssText = "display: block; margin: 16px auto 0; padding: 8px 24px; font-size: 16px; font-weight: normal; background: #ffffff; color: #ff3b30; border: none; border-radius: 4px; cursor: pointer;", countdownDisplay.appendChild(cancelButton);
     let checkbox = document.createElement("input");
     checkbox.type = "checkbox";
+    let autoplayCheckbox = document.createElement("input");
+    autoplayCheckbox.type = "checkbox";
     let control = document.createElement("div");
     control.id = AUTO_NEXT_CONTROL_ID, control.style.cssText = "position: fixed; right: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;";
     let checkboxLabel = document.createElement("label");
-    checkboxLabel.appendChild(checkbox), checkboxLabel.appendChild(document.createTextNode(" 播放結束後自動切換下一集")), control.appendChild(checkboxLabel), document.body.appendChild(control), document.body.appendChild(countdownDisplay), overlayPlacementController.register(control), overlayVisibilityController.register(control);
+    checkboxLabel.appendChild(checkbox), checkboxLabel.appendChild(document.createTextNode(" 播放結束後自動切換下一集")), control.appendChild(checkboxLabel);
+    let autoplayLabel = document.createElement("label");
+    autoplayLabel.style.display = "block", autoplayLabel.appendChild(autoplayCheckbox), autoplayLabel.appendChild(document.createTextNode(" 切換後影片就緒時自動播放")), control.appendChild(autoplayLabel), document.body.appendChild(control), document.body.appendChild(countdownDisplay), overlayPlacementController.register(control), overlayVisibilityController.register(control);
     function hideCountdown() {
       if (countdownTimer !== null)
         clearInterval(countdownTimer), countdownTimer = null;
       countdownDisplay.style.display = "none", setEpisodeInfoPanelVisible(!0);
     }
+    function renderCountdownText(remaining, nextEpisodeLabel) {
+      countdownText.textContent = remaining + " 秒後自動切換下一集" + nextEpisodeLabel;
+    }
+    function showLastEpisodeNotice() {
+      countdownText.textContent = "已經是最後一集", countdownDisplay.style.display = "block", setEpisodeInfoPanelVisible(!1);
+    }
+    function playVideoWhenReady() {
+      if (pendingAutoplayWatch)
+        pendingAutoplayWatch(), pendingAutoplayWatch = null;
+      pendingAutoplayWatch = watchVideoState((state) => {
+        if (state !== "loaded" /* LOADED */)
+          return;
+        let dispose = pendingAutoplayWatch;
+        if (pendingAutoplayWatch = null, dispose)
+          dispose();
+        let video = getVideoElement();
+        if (resumeFullscreenElement && !document.fullscreenElement) {
+          let target = document.contains(resumeFullscreenElement) ? resumeFullscreenElement : getPlayerElement();
+          if (target)
+            target.requestFullscreen().catch(() => {
+              return;
+            });
+        }
+        if (resumePageFullscreen && !isPlayerPageFullscreen())
+          enterPlayerPageFullscreen();
+        if (video && video.paused)
+          video.play().catch(() => {
+            return;
+          });
+      });
+    }
     function startCountdown() {
       hideCountdown();
-      let remaining = AUTO_NEXT_COUNTDOWN_SECONDS;
-      countdownText.textContent = remaining + " 秒後自動切換下一集", countdownDisplay.style.display = "block", setEpisodeInfoPanelVisible(!1), countdownTimer = setInterval(() => {
-        if (remaining -= 1, remaining <= 0)
-          hideCountdown(), clickEpisodeButtonInActiveGroup(getNextEpisodeIndex());
-        else
-          countdownText.textContent = remaining + " 秒後自動切換下一集";
+      let followingIndex = getFollowingEpisodeIndex();
+      if (followingIndex === -1) {
+        showLastEpisodeNotice();
+        return;
+      }
+      resumeFullscreenElement = document.fullscreenElement, resumePageFullscreen = isPlayerPageFullscreen();
+      let nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(followingIndex)), nextEpisodeLabel = nextEpisodeName ? "（" + nextEpisodeName + "）" : "", remaining = AUTO_NEXT_COUNTDOWN_SECONDS;
+      renderCountdownText(remaining, nextEpisodeLabel), countdownDisplay.style.display = "block", setEpisodeInfoPanelVisible(!1), countdownTimer = setInterval(() => {
+        if (remaining -= 1, remaining <= 0) {
+          hideCountdown();
+          let targetIndex = getFollowingEpisodeIndex();
+          if (targetIndex === -1) {
+            showLastEpisodeNotice();
+            return;
+          }
+          if (resumeFullscreenElement = resumeFullscreenElement ?? document.fullscreenElement, resumePageFullscreen = resumePageFullscreen || isPlayerPageFullscreen(), clickEpisodeButtonInActiveGroup(targetIndex), autoplayCheckbox.checked)
+            playVideoWhenReady();
+        } else
+          renderCountdownText(remaining, nextEpisodeLabel);
       }, 1000);
     }
     cancelButton.addEventListener("click", hideCountdown), checkbox.addEventListener("change", () => {
@@ -353,13 +574,16 @@
         hideCountdown();
     });
     let disposeWatch = watchVideoState((state) => {
-      if (state === VideoPlaybackState.ENDED && checkbox.checked)
+      if (state === "ended" /* ENDED */ && checkbox.checked)
         startCountdown();
     });
     return {
       checkbox,
+      autoplayCheckbox,
       dispose: function disposeAutoNextEpisode() {
-        hideCountdown(), disposeWatch(), overlayPlacementController.unregister(control), overlayVisibilityController.unregister(control), control.remove(), countdownDisplay.remove();
+        if (hideCountdown(), pendingAutoplayWatch)
+          pendingAutoplayWatch(), pendingAutoplayWatch = null;
+        disposeWatch(), overlayPlacementController.unregister(control), overlayVisibilityController.unregister(control), control.remove(), countdownDisplay.remove();
       }
     };
   }
@@ -383,12 +607,9 @@
     });
   }
   async function restoreEpisodeAfterSwitch(episodeIndex, targetSourceIndex) {
-    if (!await waitForSourceSwitch(targetSourceIndex) || episodeIndex === -1)
+    if (!await waitForSourceSwitch(targetSourceIndex))
       return !1;
-    let buttons = getEpisodeButtonsInActiveGroup();
-    if (episodeIndex >= buttons.length)
-      return !1;
-    return buttons[episodeIndex].click(), !0;
+    return clickEpisodeButtonInActiveGroup(episodeIndex);
   }
   function watchSourceClickKeepEpisode(onEpisodeRestored) {
     let handleClick = (event) => {
@@ -414,15 +635,15 @@
   }
 
   // src/movieffm/index.ts
-  var LIST_ITEMS_SELECTOR = ".module .content .items";
-  function setupCompletedItemsHighlight() {
-    highlightCompletedItems();
+  function setupListFeatures() {
+    let rescanListItems = () => {
+      highlightCompletedItems(), openListLinksInNewTab();
+    };
+    rescanListItems();
     let container = document.querySelector(LIST_ITEMS_SELECTOR);
     if (!container)
       return;
-    new MutationObserver(() => {
-      highlightCompletedItems();
-    }).observe(container, {
+    mountListKeyboardNavigation(), new MutationObserver(rescanListItems).observe(container, {
       childList: !0,
       subtree: !0
     });
@@ -431,19 +652,19 @@
     let mountPlayerFeatures = () => {
       createEpisodeInfoPanel(), createAutoNextEpisodeControl(), watchSourceClickKeepEpisode();
     };
-    if (document.querySelector(PLAYER_WRAPPER_SELECTOR)) {
+    if (getPlayerElement()) {
       mountPlayerFeatures();
       return;
     }
     let playerObserver = new MutationObserver(() => {
-      if (!document.querySelector(PLAYER_WRAPPER_SELECTOR))
+      if (!getPlayerElement())
         return;
       playerObserver.disconnect(), mountPlayerFeatures();
     });
     playerObserver.observe(document.body, { childList: !0, subtree: !0 });
   }
   function main() {
-    GM_addStyle(HIGHLIGHT_CSS), setupCompletedItemsHighlight(), setupPlayerFeatures();
+    GM_addStyle(HIGHLIGHT_CSS), setupListFeatures(), mountListSortFilter(), setupPlayerFeatures();
   }
   main();
 })();
