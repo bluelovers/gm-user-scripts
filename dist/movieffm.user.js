@@ -3,7 +3,7 @@
 // @namespace   bluelovers
 // @version     2026-09-07
 // @author      bluelovers
-// @description movieffm 動漫列表頁：為已完結（全XX集）的項目加上醒目邊框。
+// @description movieffm 動漫列表頁：為已完結（全XX集／已完結）的項目加上醒目邊框。
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=mvffm.net
 // @match       https://www.movieffm.net/*
 // @match       https://www.mvffm.net/*
@@ -17,10 +17,16 @@
 
   // src/movieffm/features/list-item-info.ts
   var LIST_ITEMS_SELECTOR = ".module .content .items", LIST_ITEM_SELECTOR = ".module .content .items .item";
-  var ITEM_EPISODE_INFO_SELECTOR = ".upinfo";
-  var YEAR_PATTERN = /^\d{4}$/, DATE_PATTERN = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/;
+  var YEAR_PATTERN = /^\d{4}$/, DATE_PATTERN = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/, COMPLETED_PREFIXES = ["全", "已完結"];
   function firstText(item, selector) {
     return item.querySelector(selector)?.textContent?.trim() || void 0;
+  }
+  function isCompletedEpisodeInfo(episodeInfo) {
+    let text = episodeInfo ?? "";
+    return COMPLETED_PREFIXES.some((prefix) => text.startsWith(prefix));
+  }
+  function isCompletedItem(item) {
+    return isCompletedEpisodeInfo(firstText(item, ".upinfo"));
   }
   function detectYear(item, metadata, dateMatch) {
     for (let text of metadata)
@@ -43,6 +49,7 @@
       year: detectYear(item, metadata, dateMatch),
       date: dateMatch?.[0],
       episodeInfo: firstText(item, ".upinfo"),
+      completed: isCompletedEpisodeInfo(firstText(item, ".upinfo")),
       seasonInfo: firstText(item, ".update:not(.upyear)"),
       quality: firstText(item, ".mepo .quality"),
       rating,
@@ -72,16 +79,8 @@
 `;
   function highlightCompletedItems() {
     document.querySelectorAll(LIST_ITEM_SELECTOR).forEach((item) => {
-      let upinfo = item.querySelector(ITEM_EPISODE_INFO_SELECTOR);
-      if (!upinfo)
-        return;
-      if ((upinfo.textContent?.trim() ?? "").startsWith("全")) {
-        let target = item;
-        if (target)
-          target.classList.add("item--completed");
-        else
-          console.warn("未找到掛載樣式的目標元素", item);
-      }
+      if (isCompletedItem(item))
+        item.classList.add("item--completed");
     });
   }
 
@@ -140,7 +139,14 @@
     { value: "date-desc" /* DATE_DESC */, label: "日期 由新到舊" },
     { value: "date-asc" /* DATE_ASC */, label: "日期 由舊到新" },
     { value: "title-asc" /* TITLE_ASC */, label: "標題 由A到Z" },
-    { value: "title-desc" /* TITLE_DESC */, label: "標題 由Z到A" }
+    { value: "title-desc" /* TITLE_DESC */, label: "標題 由Z到A" },
+    { value: "completed-first" /* COMPLETED_FIRST */, label: "已完結 優先" },
+    { value: "incomplete-first" /* INCOMPLETE_FIRST */, label: "未完結 優先" }
+  ];
+  var COMPLETED_FILTER_OPTIONS = [
+    { value: "" /* ALL */, label: "全部狀態" },
+    { value: "completed" /* COMPLETED */, label: "已完結" },
+    { value: "incomplete" /* INCOMPLETE */, label: "未完結" }
   ];
   function collectEntries(container) {
     return Array.from(container.querySelectorAll(LIST_ITEM_SELECTOR)).map((item) => ({
@@ -185,7 +191,7 @@
       return;
     let itemsContainer = container, entries = collectEntries(itemsContainer), originalOrder = entries.map((entry) => entry.item), years = [...new Set(entries.map((entry) => entry.info.year))].filter((year) => year !== void 0).sort((a, b) => b - a), genres = [...new Set(entries.flatMap((entry) => entry.info.genres))], controls = document.createElement("div");
     controls.style.cssText = LIST_CONTROLS_STYLE;
-    let sortSelect = createSelect(controls, "本頁排序：", SORT_OPTIONS), yearSelect = createSelect(controls, "年份過濾：", [
+    let sortSelect = createSelect(controls, "本頁排序：", SORT_OPTIONS), completedSelect = createSelect(controls, "完結狀態：", COMPLETED_FILTER_OPTIONS), yearSelect = createSelect(controls, "年份過濾：", [
       { value: FILTER_ALL_VALUE, label: "全部年份" },
       ...years.map((year) => ({ value: String(year), label: String(year) }))
     ]), genreSelect = createSelect(controls, "類型過濾：", [
@@ -193,12 +199,18 @@
       ...genres.map((genre) => ({ value: genre, label: genre }))
     ]), countDisplay = document.createElement("span");
     controls.appendChild(countDisplay);
-    let sortMode = "" /* DEFAULT */, yearFilter = FILTER_ALL_VALUE, genreFilter = FILTER_ALL_VALUE;
+    let sortMode = "" /* DEFAULT */, completedFilter = "" /* ALL */, yearFilter = FILTER_ALL_VALUE, genreFilter = FILTER_ALL_VALUE;
     function apply() {
       let current = collectEntries(itemsContainer), useDate = sortMode === "date-desc" /* DATE_DESC */ || sortMode === "date-asc" /* DATE_ASC */, useTitle = sortMode === "title-asc" /* TITLE_ASC */ || sortMode === "title-desc" /* TITLE_DESC */, descending = sortMode === "year-desc" /* YEAR_DESC */ || sortMode === "date-desc" /* DATE_DESC */ || sortMode === "title-desc" /* TITLE_DESC */, ordered;
       if (sortMode === "" /* DEFAULT */) {
         let originalSet = new Set(originalOrder), lateItems = current.map((entry) => entry.item).filter((item) => !originalSet.has(item));
         ordered = [...originalOrder.filter((item) => itemsContainer.contains(item)), ...lateItems];
+      } else if (sortMode === "completed-first" /* COMPLETED_FIRST */ || sortMode === "incomplete-first" /* INCOMPLETE_FIRST */) {
+        let completedFirst = sortMode === "completed-first" /* COMPLETED_FIRST */;
+        ordered = [...current].sort((a, b) => {
+          let aRank = a.info.completed ? 0 : 1, bRank = b.info.completed ? 0 : 1;
+          return completedFirst ? aRank - bRank : bRank - aRank;
+        }).map((entry) => entry.item);
       } else if (useTitle)
         ordered = [...current].sort((a, b) => compareTitleValues(a.info.name, b.info.name, descending)).map((entry) => entry.item);
       else
@@ -206,13 +218,15 @@
       ordered.forEach((item) => itemsContainer.appendChild(item));
       let matched = 0;
       current.forEach(({ item, info }) => {
-        let matchYear = yearFilter === FILTER_ALL_VALUE || info.year !== void 0 && String(info.year) === yearFilter, matchGenre = genreFilter === FILTER_ALL_VALUE || info.genres.includes(genreFilter), isMatched = matchYear && matchGenre;
+        let matchCompleted = completedFilter === "" /* ALL */ || completedFilter === "completed" /* COMPLETED */ === info.completed, matchYear = yearFilter === FILTER_ALL_VALUE || info.year !== void 0 && String(info.year) === yearFilter, matchGenre = genreFilter === FILTER_ALL_VALUE || info.genres.includes(genreFilter), isMatched = matchCompleted && matchYear && matchGenre;
         if (item.style.display = isMatched ? "" : "none", isMatched)
           matched += 1;
       }), countDisplay.textContent = "共 " + current.length + "：符合 " + matched + "、隱藏 " + (current.length - matched);
     }
     sortSelect.addEventListener("change", () => {
       sortMode = sortSelect.value, apply();
+    }), completedSelect.addEventListener("change", () => {
+      completedFilter = completedSelect.value, apply();
     }), yearSelect.addEventListener("change", () => {
       yearFilter = yearSelect.value, apply();
     }), genreSelect.addEventListener("change", () => {
