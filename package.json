@@ -27,6 +27,7 @@
     "@types/bun": "^1.4.0",
     "@types/jquery": "^4.0.1",
     "@types/node": "^26.4.0",
+    "@yarn-tool/version-recommended": "^3.0.38",
     "typescript": "^7.0.2"
   }
 }

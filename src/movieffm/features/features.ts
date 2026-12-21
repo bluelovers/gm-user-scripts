@@ -1,5 +1,5 @@
 import { GM_addStyle } from '../../lib/dom/dom.js';
-import { ITEM_EPISODE_INFO_SELECTOR, LIST_ITEM_SELECTOR } from './list-item-info.js';
+import { LIST_ITEM_SELECTOR, isCompletedItem } from './list-item-info.js';
 
 /**
  * 已完結動漫項目的邊框樣式
@@ -27,7 +27,7 @@ export const HIGHLIGHT_CSS = `
 
 /**
  * 掃描頁面上所有 .module .content .items .item，
- * 若其 .upinfo 文字以「全」開頭，則加上醒目邊框。
+ * 若其集資訊（.upinfo）判定為已完結，則加上醒目邊框。
  */
 export function highlightCompletedItems(): void
 {
@@ -35,28 +35,9 @@ export function highlightCompletedItems(): void
 
 	items.forEach((item) =>
 	{
-		const upinfo = item.querySelector(ITEM_EPISODE_INFO_SELECTOR);
-
-		if (!upinfo)
+		if (isCompletedItem(item))
 		{
-			return;
-		}
-
-		const text = upinfo.textContent?.trim() ?? '';
-
-		if (text.startsWith('全'))
-		{
-			const target = item
-				// .querySelector('.data > h3')
-			;
-			if (target)
-			{
-				target.classList.add('item--completed');
-			}
-			else
-			{
-				console.warn('未找到掛載樣式的目標元素', item);
-			}
+			item.classList.add('item--completed');
 		}
 	});
 }

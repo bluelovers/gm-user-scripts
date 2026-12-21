@@ -34,6 +34,8 @@ enum EnumListSortMode {
 	DATE_ASC = 'date-asc',
 	TITLE_ASC = 'title-asc',
 	TITLE_DESC = 'title-desc',
+	COMPLETED_FIRST = 'completed-first',
+	INCOMPLETE_FIRST = 'incomplete-first',
 }
 
 /** 排序選項：value 為 EnumListSortMode 值，label 為顯示文字 */
@@ -45,6 +47,22 @@ const SORT_OPTIONS: { value: EnumListSortMode; label: string }[] = [
 	{ value: EnumListSortMode.DATE_ASC, label: '日期 由舊到新' },
 	{ value: EnumListSortMode.TITLE_ASC, label: '標題 由A到Z' },
 	{ value: EnumListSortMode.TITLE_DESC, label: '標題 由Z到A' },
+	{ value: EnumListSortMode.COMPLETED_FIRST, label: '已完結 優先' },
+	{ value: EnumListSortMode.INCOMPLETE_FIRST, label: '未完結 優先' },
+];
+
+/** 完結狀態過濾模式：選項值的單一來源 */
+enum EnumCompletedFilter {
+	ALL = '',
+	COMPLETED = 'completed',
+	INCOMPLETE = 'incomplete',
+}
+
+/** 完結狀態過濾選項：value 為 EnumCompletedFilter 值，label 為顯示文字 */
+const COMPLETED_FILTER_OPTIONS: { value: EnumCompletedFilter; label: string }[] = [
+	{ value: EnumCompletedFilter.ALL, label: '全部狀態' },
+	{ value: EnumCompletedFilter.COMPLETED, label: '已完結' },
+	{ value: EnumCompletedFilter.INCOMPLETE, label: '未完結' },
 ];
 
 /** 排序過濾的輸入：單一項目與其解析結果 */
@@ -173,6 +191,7 @@ export function mountListSortFilter(): void
 	controls.style.cssText = LIST_CONTROLS_STYLE;
 
 	const sortSelect = createSelect(controls, '本頁排序：', SORT_OPTIONS);
+	const completedSelect = createSelect(controls, '完結狀態：', COMPLETED_FILTER_OPTIONS);
 	const yearSelect = createSelect(controls, '年份過濾：', [
 		{ value: FILTER_ALL_VALUE, label: '全部年份' },
 		...years.map((year) => ({ value: String(year), label: String(year) })),
@@ -187,6 +206,7 @@ export function mountListSortFilter(): void
 	controls.appendChild(countDisplay);
 
 	let sortMode: EnumListSortMode = EnumListSortMode.DEFAULT;
+	let completedFilter: EnumCompletedFilter = EnumCompletedFilter.ALL;
 	let yearFilter = FILTER_ALL_VALUE;
 	let genreFilter = FILTER_ALL_VALUE;
 
@@ -207,6 +227,21 @@ export function mountListSortFilter(): void
 			const lateItems = current.map((entry) => entry.item).filter((item) => !originalSet.has(item));
 			ordered = [...originalOrder.filter((item) => itemsContainer.contains(item)), ...lateItems];
 		}
+		else if (sortMode === EnumListSortMode.COMPLETED_FIRST || sortMode === EnumListSortMode.INCOMPLETE_FIRST)
+		{
+			/** 完結優先為升冪、未完結優先為降冪，皆以完成狀態的真假值作為單一排序鍵 */
+			const completedFirst = sortMode === EnumListSortMode.COMPLETED_FIRST;
+
+			ordered = [...current]
+				.sort((a, b) =>
+				{
+					const aRank = a.info.completed ? 0 : 1;
+					const bRank = b.info.completed ? 0 : 1;
+
+					return completedFirst ? aRank - bRank : bRank - aRank;
+				})
+				.map((entry) => entry.item);
+		}
 		else if (useTitle)
 		{
 			ordered = [...current]
@@ -226,9 +261,11 @@ export function mountListSortFilter(): void
 
 		current.forEach(({ item, info }) =>
 		{
+			const matchCompleted = completedFilter === EnumCompletedFilter.ALL
+				|| (completedFilter === EnumCompletedFilter.COMPLETED) === info.completed;
 			const matchYear = yearFilter === FILTER_ALL_VALUE || (info.year !== undefined && String(info.year) === yearFilter);
 			const matchGenre = genreFilter === FILTER_ALL_VALUE || info.genres.includes(genreFilter);
-			const isMatched = matchYear && matchGenre;
+			const isMatched = matchCompleted && matchYear && matchGenre;
 
 			item.style.display = isMatched ? '' : 'none';
 
@@ -244,6 +281,12 @@ export function mountListSortFilter(): void
 	sortSelect.addEventListener('change', () =>
 	{
 		sortMode = sortSelect.value as EnumListSortMode;
+		apply();
+	});
+
+	completedSelect.addEventListener('change', () =>
+	{
+		completedFilter = completedSelect.value as EnumCompletedFilter;
 		apply();
 	});
 

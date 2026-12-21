@@ -40,6 +40,9 @@ const YEAR_PATTERN = /^\d{4}$/;
 /** 日期字串：YYYY/MM/DD 或 YYYY-MM-DD，分隔符相容兩種寫法 */
 const DATE_PATTERN = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/;
 
+/** 完結狀態的開頭字串：集資訊以此類字串起始即判定為已完結，為完結判定的單一來源 */
+const COMPLETED_PREFIXES = ['全', '已完結'] as const;
+
 export interface IListItemInfo
 {
 	/** 標題名稱 */
@@ -56,6 +59,9 @@ export interface IListItemInfo
 
 	/** 集資訊（如「更新至5集」「全12集」） */
 	episodeInfo?: string;
+
+	/** 是否已完結：集資訊以完結狀態字串起始 */
+	completed: boolean;
 
 	/** 季資訊（如「共二季」） */
 	seasonInfo?: string;
@@ -82,6 +88,20 @@ function firstText(item: Element, selector: string): string | undefined
 	const text = item.querySelector(selector)?.textContent?.trim();
 
 	return text || undefined;
+}
+
+/** 判定集資訊文字是否為已完結：以完結狀態的開頭字串起始 */
+export function isCompletedEpisodeInfo(episodeInfo: string | undefined): boolean
+{
+	const text = episodeInfo ?? '';
+
+	return COMPLETED_PREFIXES.some((prefix) => text.startsWith(prefix));
+}
+
+/** 判定列表項目是否已完結：以集資訊（.upinfo）文字判定，供標記與過濾共用 */
+export function isCompletedItem(item: Element): boolean
+{
+	return isCompletedEpisodeInfo(firstText(item, ITEM_EPISODE_INFO_SELECTOR));
 }
 
 /** 判定年份：依序取屬性中的 4 位數字、年份徽章、日期中的年份 */
@@ -145,6 +165,7 @@ export function detectItemInfo(item: Element): IListItemInfo
 		year: detectYear(item, metadata, dateMatch),
 		date: dateMatch?.[0],
 		episodeInfo: firstText(item, ITEM_EPISODE_INFO_SELECTOR),
+		completed: isCompletedEpisodeInfo(firstText(item, ITEM_EPISODE_INFO_SELECTOR)),
 		seasonInfo: firstText(item, ITEM_SEASON_INFO_SELECTOR),
 		quality: firstText(item, ITEM_QUALITY_SELECTOR),
 		rating,
