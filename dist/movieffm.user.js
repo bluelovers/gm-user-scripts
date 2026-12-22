@@ -427,6 +427,11 @@
     let activeGroup = findActiveEpisodeGroup();
     return activeGroup ? activeGroup.activeIndex : -1;
   }
+  function shiftSequenceIndex(current, count, offset) {
+    if (current === -1 || count === 0)
+      return -1;
+    return (current + offset + count) % count;
+  }
   function getFollowingEpisodeIndex() {
     let activeGroup = findActiveEpisodeGroup();
     if (!activeGroup)
@@ -602,6 +607,87 @@
     };
   }
 
+  // src/movieffm/features/player/source-load-status.ts
+  var SOURCE_LOAD_TIMEOUT_MS = 30000, SOURCE_RESET_GRACE_MS = 1000, LOAD_CHECK_INTERVAL_MS = 500, SOURCE_LOAD_STYLE_ID = "vsd-source-load-style", SOURCE_LOAD_OK_CLASS = "vsd-source-load-ok", SOURCE_LOAD_FAILED_CLASS = "vsd-source-load-failed", SOURCE_LOAD_STATUS_CSS = `
+	a.ctuijian.vsd-source-load-ok {
+		border: 2px solid #3b82f6 !important;
+	}
+	a.ctuijian.vsd-source-load-failed {
+		border: 2px dashed #ef4444 !important;
+	}
+`, evaluationSequence = 0, isMounted = !1;
+  function getSelectedSourceButton() {
+    return document.querySelector(SOURCE_BUTTON_SELECTOR + "." + SOURCE_SELECTED_CLASS);
+  }
+  function isVideoLoaded() {
+    let video = getVideoElement();
+    return video !== null && Number.isFinite(video.duration) && video.duration > 0;
+  }
+  function hasVideoError() {
+    let video = getVideoElement();
+    return video !== null && video.error !== null;
+  }
+  function waitUntilVideoLoaded(timeoutMs) {
+    return new Promise((resolve) => {
+      let startTime = Date.now(), check = () => {
+        if (isVideoLoaded()) {
+          resolve(!0);
+          return;
+        }
+        if (hasVideoError() || Date.now() - startTime > timeoutMs) {
+          resolve(!1);
+          return;
+        }
+        setTimeout(check, LOAD_CHECK_INTERVAL_MS);
+      };
+      check();
+    });
+  }
+  async function waitForSourceReset(graceMs) {
+    let startTime = Date.now();
+    while (!hasVideoError() && isVideoLoaded() && Date.now() - startTime <= graceMs)
+      await new Promise((resolve) => setTimeout(resolve, LOAD_CHECK_INTERVAL_MS));
+  }
+  function applySourceLoadStatus(button, loaded) {
+    button.classList.remove(SOURCE_LOAD_OK_CLASS, SOURCE_LOAD_FAILED_CLASS), button.classList.add(loaded ? SOURCE_LOAD_OK_CLASS : SOURCE_LOAD_FAILED_CLASS);
+  }
+  async function evaluateSelectedSource(timeoutMs) {
+    let button = getSelectedSourceButton();
+    if (!button)
+      return !1;
+    let sequence = ++evaluationSequence;
+    await waitForSourceReset(SOURCE_RESET_GRACE_MS);
+    let loaded = await waitUntilVideoLoaded(Math.max(timeoutMs - SOURCE_RESET_GRACE_MS, 0));
+    if (sequence === evaluationSequence)
+      applySourceLoadStatus(button, loaded);
+    return loaded;
+  }
+  function checkSelectedSourceOnPlayback() {
+    let button = getSelectedSourceButton();
+    if (button && isVideoLoaded())
+      applySourceLoadStatus(button, !0);
+  }
+  function mountSourceLoadStatus() {
+    if (isMounted)
+      return;
+    if (isMounted = !0, !document.getElementById(SOURCE_LOAD_STYLE_ID)) {
+      let style = document.createElement("style");
+      style.id = SOURCE_LOAD_STYLE_ID, style.textContent = SOURCE_LOAD_STATUS_CSS, (document.head ?? document.documentElement).appendChild(style);
+    }
+    let handleClick = (event) => {
+      if (!event.isTrusted || !(event.target instanceof Element))
+        return;
+      let button = event.target.closest(SOURCE_BUTTON_SELECTOR);
+      if (!button || button.classList.contains(SOURCE_SELECTED_CLASS))
+        return;
+      evaluateSelectedSource(SOURCE_LOAD_TIMEOUT_MS);
+    };
+    document.addEventListener("click", handleClick, !0), watchVideoState((state) => {
+      if (state === "playing" /* PLAYING */ || state === "loaded" /* LOADED */)
+        checkSelectedSourceOnPlayback();
+    });
+  }
+
   // src/movieffm/features/player/source-switch.ts
   var SOURCE_SWITCH_TIMEOUT_MS = 1e4, SWITCH_CHECK_INTERVAL_MS = 100;
   function waitForSourceSwitch(targetSourceIndex) {
@@ -624,6 +710,12 @@
     if (!await waitForSourceSwitch(targetSourceIndex))
       return !1;
     return clickEpisodeButtonInActiveGroup(episodeIndex);
+  }
+  async function switchSourceKeepEpisode(targetSourceIndex) {
+    let episodeIndex = getCurrentEpisodeIndex(), sources = document.querySelectorAll(SOURCE_BUTTON_SELECTOR);
+    if (targetSourceIndex < 0 || targetSourceIndex >= sources.length)
+      return !1;
+    return sources[targetSourceIndex].click(), restoreEpisodeAfterSwitch(episodeIndex, targetSourceIndex);
   }
   function watchSourceClickKeepEpisode(onEpisodeRestored) {
     let handleClick = (event) => {
@@ -648,6 +740,66 @@
     };
   }
 
+  // src/movieffm/features/player/auto-source-switch.ts
+  var AUTO_SOURCE_SWITCH_CONTROL_ID = "vsd-auto-source-switch-control", AUTO_SOURCE_SWITCH_STYLE = "position: fixed; left: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;", AUTO_SOURCE_SWITCH_STATUS_STYLE = "margin-left: 8px;";
+  function buildAttemptOrder(startIndex, count) {
+    if (startIndex === -1)
+      return Array.from({ length: count }, (_, offset) => offset);
+    return Array.from({ length: Math.max(count - 1, 0) }, (_, offset) => shiftSequenceIndex(startIndex, count, offset + 1));
+  }
+  function createAutoSourceSwitchControl() {
+    if (document.getElementById(AUTO_SOURCE_SWITCH_CONTROL_ID))
+      return;
+    let control = document.createElement("div");
+    control.id = AUTO_SOURCE_SWITCH_CONTROL_ID, control.style.cssText = AUTO_SOURCE_SWITCH_STYLE;
+    let toggleButton = document.createElement("button");
+    toggleButton.type = "button", toggleButton.textContent = "自動切換分流";
+    let statusText = document.createElement("span");
+    statusText.style.cssText = AUTO_SOURCE_SWITCH_STATUS_STYLE, control.appendChild(toggleButton), control.appendChild(statusText), document.body.appendChild(control), overlayPlacementController.register(control), overlayVisibilityController.register(control);
+    let isRunning = !1;
+    function setStatus(message) {
+      statusText.textContent = message;
+    }
+    function stop() {
+      isRunning = !1, toggleButton.textContent = "自動切換分流";
+    }
+    async function runAutoSwitch() {
+      let sourceCount = getSourceButtons().length;
+      if (sourceCount === 0) {
+        setStatus("找不到分流"), stop();
+        return;
+      }
+      let attemptOrder = buildAttemptOrder(getCurrentSourceIndex(), sourceCount);
+      if (attemptOrder.length === 0) {
+        setStatus("沒有其他可切換的分流"), stop();
+        return;
+      }
+      for (let position = 0;position < attemptOrder.length && isRunning; position += 1) {
+        let targetIndex = attemptOrder[position];
+        if (setStatus("切換分流 " + (targetIndex + 1) + "/" + sourceCount + "（" + (position + 1) + "/" + attemptOrder.length + "）"), await switchSourceKeepEpisode(targetIndex), !isRunning)
+          break;
+        setStatus("等待分流 " + (targetIndex + 1) + "/" + sourceCount + " 載入…");
+        let loaded = await evaluateSelectedSource(SOURCE_LOAD_TIMEOUT_MS);
+        if (!isRunning)
+          break;
+        if (loaded) {
+          setStatus("載入成功"), stop();
+          return;
+        }
+        setStatus("分流 " + (targetIndex + 1) + "/" + sourceCount + " 載入逾時");
+      }
+      if (isRunning)
+        setStatus("所有分流皆未載入成功"), stop();
+    }
+    toggleButton.addEventListener("click", () => {
+      if (isRunning) {
+        stop(), setStatus("已停止");
+        return;
+      }
+      isRunning = !0, toggleButton.textContent = "停止自動切換", runAutoSwitch();
+    });
+  }
+
   // src/movieffm/index.ts
   function setupListFeatures() {
     let rescanListItems = () => {
@@ -664,7 +816,7 @@
   }
   function setupPlayerFeatures() {
     let mountPlayerFeatures = () => {
-      createEpisodeInfoPanel(), createAutoNextEpisodeControl(), watchSourceClickKeepEpisode();
+      createEpisodeInfoPanel(), createAutoNextEpisodeControl(), mountSourceLoadStatus(), createAutoSourceSwitchControl(), watchSourceClickKeepEpisode();
     };
     if (getPlayerElement()) {
       mountPlayerFeatures();
