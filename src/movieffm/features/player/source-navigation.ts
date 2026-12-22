@@ -111,7 +111,7 @@ export function getCurrentEpisodeIndex(): number
  * @param offset - 位移量（-1 為前一位、1 為後一位）
  * @returns 位移後的索引；無法位移時為 -1
  */
-function shiftSequenceIndex(current: number, count: number, offset: number): number
+export function shiftSequenceIndex(current: number, count: number, offset: number): number
 {
 	if (current === -1 || count === 0)
 	{

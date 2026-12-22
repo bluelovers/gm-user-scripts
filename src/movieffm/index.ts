@@ -5,8 +5,10 @@ import { mountListKeyboardNavigation } from './features/list-keyboard-navigation
 import { openListLinksInNewTab } from './features/list-open-in-new-tab.js';
 import { mountListSortFilter } from './features/list-sort-filter.js';
 import { createAutoNextEpisodeControl } from './features/player/auto-next-episode.js';
+import { createAutoSourceSwitchControl } from './features/player/auto-source-switch.js';
 import { createEpisodeInfoPanel } from './features/player/episode-info-panel.js';
 import { getPlayerElement } from './features/player/overlay-geometry.js';
+import { mountSourceLoadStatus } from './features/player/source-load-status.js';
 import { watchSourceClickKeepEpisode } from './features/player/source-switch.js';
 
 /**
@@ -45,6 +47,8 @@ function setupListFeatures(): void
  * 播放頁功能組裝：
  * - 集數資訊面板（目前集數、下一集、片源名稱）
  * - 自動切換下一集控制項（播放結束倒數、重疊時自動隱藏）
+ * - 片源載入狀態邊框（切換或播放時檢查，成功藍色實線、逾時紅色虛線）
+ * - 自動切換分流控制項（由目前分流往後逐一嘗試一輪，載入成功或一輪結束即停止）
  * - 手動切換片源後自動恢復相同集數
  */
 function setupPlayerFeatures(): void
@@ -53,6 +57,8 @@ function setupPlayerFeatures(): void
 	{
 		createEpisodeInfoPanel();
 		createAutoNextEpisodeControl();
+		mountSourceLoadStatus();
+		createAutoSourceSwitchControl();
 		watchSourceClickKeepEpisode();
 	};
 
