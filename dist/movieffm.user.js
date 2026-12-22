@@ -234,6 +234,25 @@
     }), apply(), sortBar.insertAdjacentElement("afterend", controls);
   }
 
+  // src/lib/event/user-activity.ts
+  var USER_ACTIVITY_EVENT_NAMES = ["keydown", "mousedown", "mousemove", "wheel"], lastActivityTime = 0, isWatching = !1, activityListeners = /* @__PURE__ */ new Set;
+  function handleUserActivity() {
+    lastActivityTime = Date.now(), activityListeners.forEach((listener) => listener());
+  }
+  function startWatching() {
+    if (isWatching)
+      return;
+    isWatching = !0, lastActivityTime = Date.now(), USER_ACTIVITY_EVENT_NAMES.forEach((eventName) => document.addEventListener(eventName, handleUserActivity));
+  }
+  function watchUserActivity(onActivity) {
+    return startWatching(), activityListeners.add(onActivity), function disposeWatchUserActivity() {
+      activityListeners.delete(onActivity);
+    };
+  }
+  function getLastUserActivityTime() {
+    return lastActivityTime;
+  }
+
   // src/movieffm/features/video/state.ts
   function getVideoElement() {
     return document.querySelector("video.art-video");
@@ -300,7 +319,7 @@
       bottom: window.innerHeight - bottomPx
     };
   }
-  var registeredOverlays = /* @__PURE__ */ new Map, lastPointerX = 0, lastPointerY = 0, hasPointerPosition = !1, isWatching = !1, pollTimer = null;
+  var registeredOverlays = /* @__PURE__ */ new Map, lastPointerX = 0, lastPointerY = 0, hasPointerPosition = !1, isWatching2 = !1, pollTimer = null;
   function getOverlayPointerState() {
     return {
       hasPosition: hasPointerPosition,
@@ -319,15 +338,15 @@
   function handlePointerMove(event) {
     lastPointerX = event.clientX, lastPointerY = event.clientY, hasPointerPosition = !0, refreshAllOverlays();
   }
-  function startWatching() {
-    if (isWatching)
+  function startWatching2() {
+    if (isWatching2)
       return;
-    isWatching = !0, document.addEventListener("mousemove", handlePointerMove), pollTimer = setInterval(refreshAllOverlays, 300);
+    isWatching2 = !0, document.addEventListener("mousemove", handlePointerMove), pollTimer = setInterval(refreshAllOverlays, 300);
   }
   function stopWatching() {
-    if (!isWatching)
+    if (!isWatching2)
       return;
-    if (isWatching = !1, document.removeEventListener("mousemove", handlePointerMove), pollTimer !== null)
+    if (isWatching2 = !1, document.removeEventListener("mousemove", handlePointerMove), pollTimer !== null)
       clearInterval(pollTimer), pollTimer = null;
     hasPointerPosition = !1;
   }
@@ -340,7 +359,7 @@
       registrations.push({ apply, reset });
     else
       registrations[existing] = { apply, reset };
-    startWatching(), refreshAllOverlays();
+    startWatching2(), refreshAllOverlays();
   }
   function unwatchOverlayState(element, apply) {
     let registrations = registeredOverlays.get(element);
@@ -509,11 +528,11 @@
   }
 
   // src/movieffm/features/player/auto-next-episode.ts
-  var AUTO_NEXT_CONTROL_ID = "vsd-auto-next-control", AUTO_NEXT_COUNTDOWN_ID = "vsd-auto-next-countdown", AUTO_NEXT_COUNTDOWN_SECONDS = 10;
+  var AUTO_NEXT_CONTROL_ID = "vsd-auto-next-control", AUTO_NEXT_COUNTDOWN_ID = "vsd-auto-next-countdown", AUTO_NEXT_COUNTDOWN_SECONDS = 10, INACTIVITY_PAUSE_EPISODE_COUNT = 2;
   function createAutoNextEpisodeControl() {
     if (document.getElementById(AUTO_NEXT_CONTROL_ID))
       return null;
-    let countdownTimer = null, pendingAutoplayWatch = null, resumePageFullscreen = !1, resumeFullscreenElement = null, countdownDisplay = document.createElement("div");
+    let countdownTimer = null, isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = Date.now(), pendingAutoplayWatch = null, resumePageFullscreen = !1, resumeFullscreenElement = null, countdownDisplay = document.createElement("div");
     countdownDisplay.id = AUTO_NEXT_COUNTDOWN_ID, countdownDisplay.style.cssText = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: #ff3b30; color: #ffffff; font-size: 32px; font-weight: bold; padding: 24px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); text-align: center; user-select: none;", countdownDisplay.style.display = "none";
     let countdownText = document.createElement("span");
     countdownDisplay.appendChild(countdownText);
@@ -539,6 +558,9 @@
     }
     function showLastEpisodeNotice() {
       countdownText.textContent = "已經是最後一集", countdownDisplay.style.display = "block", setEpisodeInfoPanelVisible(!1);
+    }
+    function pauseForInactivity() {
+      isPausedForInactivity = !0, hasActivitySincePause = !1, countdownText.textContent = "連續" + INACTIVITY_PAUSE_EPISODE_COUNT + "集無活動，已暫停自動切換", countdownDisplay.style.display = "block", setEpisodeInfoPanelVisible(!1);
     }
     function playVideoWhenReady() {
       if (pendingAutoplayWatch)
@@ -566,10 +588,17 @@
       });
     }
     function startCountdown() {
-      hideCountdown();
+      if (isPausedForInactivity && !hasActivitySincePause)
+        return;
+      if (hideCountdown(), isPausedForInactivity)
+        isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = getLastUserActivityTime();
       let followingIndex = getFollowingEpisodeIndex();
       if (followingIndex === -1) {
         showLastEpisodeNotice();
+        return;
+      }
+      if (inactiveEpisodeStreak = getLastUserActivityTime() >= activityWindowStart ? 0 : inactiveEpisodeStreak + 1, activityWindowStart = Date.now(), inactiveEpisodeStreak >= INACTIVITY_PAUSE_EPISODE_COUNT) {
+        pauseForInactivity();
         return;
       }
       resumeFullscreenElement = document.fullscreenElement, resumePageFullscreen = isPlayerPageFullscreen();
@@ -589,10 +618,11 @@
       }, 1000);
     }
     cancelButton.addEventListener("click", hideCountdown), checkbox.addEventListener("change", () => {
-      if (!checkbox.checked)
-        hideCountdown();
+      hideCountdown(), isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = Date.now();
     });
-    let disposeWatch = watchVideoState((state) => {
+    let disposeActivityWatch = watchUserActivity(() => {
+      hasActivitySincePause = !0;
+    }), disposeWatch = watchVideoState((state) => {
       if (state === "ended" /* ENDED */ && checkbox.checked)
         startCountdown();
     });
@@ -602,7 +632,7 @@
       dispose: function disposeAutoNextEpisode() {
         if (hideCountdown(), pendingAutoplayWatch)
           pendingAutoplayWatch(), pendingAutoplayWatch = null;
-        disposeWatch(), overlayPlacementController.unregister(control), overlayVisibilityController.unregister(control), control.remove(), countdownDisplay.remove();
+        disposeWatch(), disposeActivityWatch(), overlayPlacementController.unregister(control), overlayVisibilityController.unregister(control), control.remove(), countdownDisplay.remove();
       }
     };
   }

@@ -1,3 +1,4 @@
+import { getLastUserActivityTime, watchUserActivity } from '../../../lib/event/user-activity.js';
 import { EnumVideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { enterPlayerPageFullscreen, isPlayerPageFullscreen } from './page-fullscreen.js';
@@ -13,6 +14,9 @@ const AUTO_NEXT_COUNTDOWN_ID = 'vsd-auto-next-countdown';
 
 /** 自動切換下一集的倒數秒數：播放結束後倒數至零即自動點擊下一集 */
 const AUTO_NEXT_COUNTDOWN_SECONDS = 10;
+
+/** 連續無活動而暫停自動切換的集數門檻：連續兩集未偵測到使用者活動即暫停 */
+const INACTIVITY_PAUSE_EPISODE_COUNT = 2;
 
 /** 自動切換下一集控制項的控制代碼 */
 export interface IAutoNextEpisodeHandle
@@ -41,6 +45,11 @@ export interface IAutoNextEpisodeHandle
  * 倒數可經取消按鈕取消；取消勾選亦會取消倒數。
  * 播放結束偵測沿用 watchVideoState，故 video 元素重建時自動重新綁定。
  *
+ * 無活動暫停：連續 INACTIVITY_PAUSE_EPISODE_COUNT 集未偵測到使用者活動
+ * （按鍵、滑鼠）即暫停自動切換並顯示常駐提示，勾選狀態保留；
+ * 暫停期間的活動僅記錄標記，於下次播放結束時才恢復切換，
+ * 勾選狀態變更亦會清除暫停狀態。
+ *
  * @returns 控制代碼；頁面上已存在控制項時為 null
  */
 export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
@@ -52,6 +61,18 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	}
 
 	let countdownTimer: ReturnType<typeof setInterval> | null = null;
+
+	/** 因連續無活動而暫停自動切換：保留勾選狀態，於下次播放結束且期間曾有活動時恢復 */
+	let isPausedForInactivity = false;
+
+	/** 暫停期間是否曾偵測到使用者活動：於下次播放結束時決定是否恢復 */
+	let hasActivitySincePause = false;
+
+	/** 連續未偵測到使用者活動的集數計數 */
+	let inactiveEpisodeStreak = 0;
+
+	/** 目前集數的活動觀察視窗起點（毫秒時間戳）：每次播放結束時結算一次 */
+	let activityWindowStart = Date.now();
 
 	/** 影片就緒自動播放的狀態監聽解除函式；尚未觸發或已觸發完成時為 null */
 	let pendingAutoplayWatch: (() => void) | null = null;
@@ -141,6 +162,19 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	}
 
 	/**
+	 * 因連續無活動暫停自動切換：保留勾選狀態並顯示常駐提示，
+	 * 於下次播放結束且期間曾偵測到使用者活動時才恢復切換。
+	 */
+	function pauseForInactivity(): void
+	{
+		isPausedForInactivity = true;
+		hasActivitySincePause = false;
+		countdownText.textContent = '連續' + INACTIVITY_PAUSE_EPISODE_COUNT + '集無活動，已暫停自動切換';
+		countdownDisplay.style.display = 'block';
+		setEpisodeInfoPanelVisible(false);
+	}
+
+	/**
 	 * 觸發自動下一集後，等待影片就緒（canplay）即自動播放；
 	 * 沿用 watchVideoState，故切換過程重建 video 元素時自動重新綁定。
 	 * 播放請求被瀏覽器自動播放政策拒絕時靜默忽略，不中斷後續流程。
@@ -199,7 +233,22 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	/** 開始倒數：每秒更新倒數文字，歸零時隱藏倒數並自動點擊下一集；倒數期間隱藏集數資訊面板（讓位） */
 	function startCountdown(): void
 	{
+		/** 暫停中：本次播放結束前未偵測到活動則維持暫停（提示保留，不啟動倒數） */
+		if (isPausedForInactivity && !hasActivitySincePause)
+		{
+			return;
+		}
+
 		hideCountdown();
+
+		/** 暫停期間曾偵測到活動：本次播放結束即恢復自動切換，倒數照常啟動 */
+		if (isPausedForInactivity)
+		{
+			isPausedForInactivity = false;
+			hasActivitySincePause = false;
+			inactiveEpisodeStreak = 0;
+			activityWindowStart = getLastUserActivityTime();
+		}
 
 		const followingIndex = getFollowingEpisodeIndex();
 
@@ -207,6 +256,18 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 		if (followingIndex === -1)
 		{
 			showLastEpisodeNotice();
+
+			return;
+		}
+
+		/** 結算本集的活動：連續 INACTIVITY_PAUSE_EPISODE_COUNT 集未偵測到活動即暫停 */
+		const hasActivity = getLastUserActivityTime() >= activityWindowStart;
+		inactiveEpisodeStreak = hasActivity ? 0 : inactiveEpisodeStreak + 1;
+		activityWindowStart = Date.now();
+
+		if (inactiveEpisodeStreak >= INACTIVITY_PAUSE_EPISODE_COUNT)
+		{
+			pauseForInactivity();
 
 			return;
 		}
@@ -264,10 +325,19 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	cancelButton.addEventListener('click', hideCountdown);
 	checkbox.addEventListener('change', () =>
 	{
-		if (!checkbox.checked)
-		{
-			hideCountdown();
-		}
+		hideCountdown();
+
+		/** 勾選狀態變更即重新開始無活動觀察：清除暫停狀態與無活動計數 */
+		isPausedForInactivity = false;
+		hasActivitySincePause = false;
+		inactiveEpisodeStreak = 0;
+		activityWindowStart = Date.now();
+	});
+
+	/** 暫停期間偵測到使用者活動：僅記錄標記，於下次播放結束時才恢復切換 */
+	const disposeActivityWatch = watchUserActivity(() =>
+	{
+		hasActivitySincePause = true;
 	});
 
 	const disposeWatch = watchVideoState((state) =>
@@ -292,6 +362,7 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 			}
 
 			disposeWatch();
+			disposeActivityWatch();
 			overlayPlacementController.unregister(control);
 			overlayVisibilityController.unregister(control);
 			control.remove();
