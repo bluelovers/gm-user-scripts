@@ -1,4 +1,6 @@
+import { GM_addStyle } from '../../../lib/dom/dom.js';
 import { getLastUserActivityTime, watchUserActivity } from '../../../lib/event/user-activity.js';
+import { readStoredValue, writeStoredValue } from '../../../lib/storage/local-storage.js';
 import { EnumVideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
 import { enterPlayerPageFullscreen, isPlayerPageFullscreen } from './page-fullscreen.js';
@@ -17,6 +19,26 @@ const AUTO_NEXT_COUNTDOWN_SECONDS = 10;
 
 /** 連續無活動而暫停自動切換的集數門檻：連續兩集未偵測到使用者活動即暫停 */
 const INACTIVITY_PAUSE_EPISODE_COUNT = 2;
+
+/** 自動切換下一集勾選狀態的儲存鍵：跨頁面載入記憶 */
+const AUTO_NEXT_CHECKED_STORAGE_KEY = 'movieffm:auto-next-checked';
+
+/** 就緒自動播放勾選狀態的儲存鍵：跨頁面載入記憶 */
+const AUTO_NEXT_AUTOPLAY_STORAGE_KEY = 'movieffm:auto-next-autoplay';
+
+/** 控制項標籤樣式：上下填充擴大點擊區，hover 變色以辨識可點擊範圍 */
+const AUTO_NEXT_LABEL_CSS = `
+	#vsd-auto-next-control label {
+		display: block;
+		padding: 4px 0;
+		cursor: pointer;
+	}
+	#vsd-auto-next-control label:hover {
+		color: #9ed8ff;
+		background: rgba(255, 255, 255, 0.12);
+		border-radius: 3px;
+	}
+`;
 
 /** 自動切換下一集控制項的控制代碼 */
 export interface IAutoNextEpisodeHandle
@@ -59,6 +81,8 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	{
 		return null;
 	}
+
+	GM_addStyle(AUTO_NEXT_LABEL_CSS);
 
 	let countdownTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -103,9 +127,13 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	const checkbox = document.createElement('input');
 	checkbox.type = 'checkbox';
 
+	/** 勾選狀態跨頁面載入記憶：預設為未勾選 */
+	checkbox.checked = readStoredValue(AUTO_NEXT_CHECKED_STORAGE_KEY, false);
+
 	/** 就緒自動播放選項：切換下一集後，影片就緒時自動開始播放 */
 	const autoplayCheckbox = document.createElement('input');
 	autoplayCheckbox.type = 'checkbox';
+	autoplayCheckbox.checked = readStoredValue(AUTO_NEXT_AUTOPLAY_STORAGE_KEY, false);
 
 	const control = document.createElement('div');
 	control.id = AUTO_NEXT_CONTROL_ID;
@@ -116,9 +144,8 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	checkboxLabel.appendChild(document.createTextNode(' 播放結束後自動切換下一集'));
 	control.appendChild(checkboxLabel);
 
-	/** 第二列選項：獨立區塊，避免與第一列選項擠在同一行 */
+	/** 第二列選項：獨立區塊，避免與第一列選項擠在同一行（區塊與 hover 樣式由 AUTO_NEXT_LABEL_CSS 提供） */
 	const autoplayLabel = document.createElement('label');
-	autoplayLabel.style.display = 'block';
 	autoplayLabel.appendChild(autoplayCheckbox);
 	autoplayLabel.appendChild(document.createTextNode(' 切換後影片就緒時自動播放'));
 	control.appendChild(autoplayLabel);
@@ -332,6 +359,14 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 		hasActivitySincePause = false;
 		inactiveEpisodeStreak = 0;
 		activityWindowStart = Date.now();
+
+		writeStoredValue(AUTO_NEXT_CHECKED_STORAGE_KEY, checkbox.checked);
+	});
+
+	/** 就緒自動播放的勾選狀態跨頁面載入記憶 */
+	autoplayCheckbox.addEventListener('change', () =>
+	{
+		writeStoredValue(AUTO_NEXT_AUTOPLAY_STORAGE_KEY, autoplayCheckbox.checked);
 	});
 
 	/** 暫停期間偵測到使用者活動：僅記錄標記，於下次播放結束時才恢復切換 */

@@ -1,4 +1,4 @@
-import { SOURCE_LOAD_TIMEOUT_MS, evaluateSelectedSource } from './source-load-status.js';
+import { SOURCE_LOAD_TIMEOUT_MS, evaluateSelectedSource, finalizeSourceBeforeSwitch } from './source-load-status.js';
 import { getCurrentSourceIndex, getSourceButtons, shiftSequenceIndex } from './source-navigation.js';
 import { switchSourceKeepEpisode } from './source-switch.js';
 
@@ -133,6 +133,9 @@ export function createAutoSourceSwitchControl(): void
 			const targetIndex = attemptOrder[position];
 
 			setStatus('切換分流 ' + (targetIndex + 1) + '/' + sourceCount + '（' + (position + 1) + '/' + attemptOrder.length + '）');
+
+			/** 程式觸發的切換不經點擊監聽，須於換位選中態前收束前一片源狀態並取消其評估 */
+			finalizeSourceBeforeSwitch();
 
 			await switchSourceKeepEpisode(targetIndex);
 
