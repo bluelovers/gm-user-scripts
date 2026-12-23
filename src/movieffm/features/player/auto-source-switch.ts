@@ -1,17 +1,38 @@
 import { SOURCE_LOAD_TIMEOUT_MS, evaluateSelectedSource } from './source-load-status.js';
 import { getCurrentSourceIndex, getSourceButtons, shiftSequenceIndex } from './source-navigation.js';
 import { switchSourceKeepEpisode } from './source-switch.js';
-import { overlayPlacementController } from './overlay-geometry.js';
-import { overlayVisibilityController } from './overlay-visibility.js';
 
 /** 自動切換分流控制項的唯一 ID：避免重複掛載 */
 const AUTO_SOURCE_SWITCH_CONTROL_ID = 'vsd-auto-source-switch-control';
 
-/** 自動切換分流控制項的樣式：固定於畫面左下角，與右下角的自動下一集控制項分開 */
-const AUTO_SOURCE_SWITCH_STYLE = 'position: fixed; left: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;';
+/** 片源區塊選擇器：站方片源分頁容器（.jujilist 內），控制項掛載於其上方 */
+const SOURCE_TABS_SELECTOR = '.single_tabs';
 
-/** 狀態文字的樣式：與按鈕保持間距 */
-const AUTO_SOURCE_SWITCH_STATUS_STYLE = 'margin-left: 8px;';
+/** 控制項樣式：置於片源區塊上方的行內工具列，配色沿用頁面繼承 */
+const AUTO_SOURCE_SWITCH_STYLE = 'display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; user-select: none;';
+
+/** 切換按鈕樣式：行內工具列內的一般按鈕 */
+const AUTO_SOURCE_SWITCH_BUTTON_STYLE = 'padding: 4px 10px; cursor: pointer;';
+
+/**
+ * 掛載控制項：置於片源區塊（.single_tabs）之前，使其位於片源按鈕上方；
+ * 片源區塊尚未渲染時退回 document.body。
+ *
+ * @param control - 控制項元素
+ */
+function placeControlAboveSourceTabs(control: HTMLElement): void
+{
+	const sourceTabs = document.querySelector(SOURCE_TABS_SELECTOR);
+
+	if (sourceTabs && sourceTabs.parentElement)
+	{
+		sourceTabs.parentElement.insertBefore(control, sourceTabs);
+
+		return;
+	}
+
+	document.body.appendChild(control);
+}
 
 /**
  * 嘗試序列：由起點的下一個開始、不含起點本身，依循環序排至起點的前一個，
@@ -56,17 +77,13 @@ export function createAutoSourceSwitchControl(): void
 	const toggleButton = document.createElement('button');
 	toggleButton.type = 'button';
 	toggleButton.textContent = '自動切換分流';
+	toggleButton.style.cssText = AUTO_SOURCE_SWITCH_BUTTON_STYLE;
 
 	const statusText = document.createElement('span');
-	statusText.style.cssText = AUTO_SOURCE_SWITCH_STATUS_STYLE;
 
 	control.appendChild(toggleButton);
 	control.appendChild(statusText);
-	document.body.appendChild(control);
-
-	/** 與播放器矩形重疊時的定位避讓與透明化隱藏，與其他浮動控制項共用行為 */
-	overlayPlacementController.register(control);
-	overlayVisibilityController.register(control);
+	placeControlAboveSourceTabs(control);
 
 	let isRunning = false;
 
