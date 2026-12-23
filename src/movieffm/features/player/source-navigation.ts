@@ -195,6 +195,24 @@ export function getFollowingEpisodeIndex(): number
 }
 
 /**
+ * 上一個集數索引（不循環）：供「上一集」按鈕判斷用——
+ * 已是分組第一集時回傳 -1，不循環至最後一集。
+ *
+ * @returns 上一集索引；已是第一集或無作用中集數時為 -1
+ */
+export function getPrecedingEpisodeIndex(): number
+{
+	const activeGroup = findActiveEpisodeGroup();
+
+	if (!activeGroup)
+	{
+		return -1;
+	}
+
+	return activeGroup.activeIndex > 0 ? activeGroup.activeIndex - 1 : -1;
+}
+
+/**
  * 取得作用中集數所在分組內的集數按鈕（依 DOM 順序）。
  * 分組以作用中按鈕反查，不依賴與片源按鈕索引的位置對應。
  *
