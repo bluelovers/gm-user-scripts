@@ -1,4 +1,5 @@
-import { SOURCE_LOAD_TIMEOUT_MS, evaluateSelectedSource, finalizeSourceBeforeSwitch } from './source-load-status.js';
+import { readStoredValue, writeStoredValue } from '../../../lib/storage/local-storage.js';
+import { evaluateSelectedSource, finalizeSourceBeforeSwitch } from './source-load-status.js';
 import { getCurrentSourceIndex, getSourceButtons, shiftSequenceIndex } from './source-navigation.js';
 import { switchSourceKeepEpisode } from './source-switch.js';
 
@@ -13,6 +14,75 @@ const AUTO_SOURCE_SWITCH_STYLE = 'display: flex; flex-wrap: wrap; align-items: c
 
 /** 切換按鈕樣式：行內工具列內的一般按鈕 */
 const AUTO_SOURCE_SWITCH_BUTTON_STYLE = 'padding: 4px 10px; cursor: pointer;';
+
+/** 等待時間選單樣式：行內工具列內的選單 */
+const AUTO_SOURCE_WAIT_SELECT_STYLE = 'cursor: pointer;';
+
+/** 自動切換分流的等待秒數：選項值的單一來源 */
+enum EnumAutoSourceWaitSeconds {
+	SECONDS_10 = 10,
+	SECONDS_20 = 20,
+	SECONDS_30 = 30,
+	SECONDS_60 = 60,
+}
+
+/** 等待時間選項：value 為 EnumAutoSourceWaitSeconds 值，label 為顯示文字 */
+const AUTO_SOURCE_WAIT_OPTIONS: { value: EnumAutoSourceWaitSeconds; label: string }[] = [
+	{ value: EnumAutoSourceWaitSeconds.SECONDS_10, label: '10 秒' },
+	{ value: EnumAutoSourceWaitSeconds.SECONDS_20, label: '20 秒' },
+	{ value: EnumAutoSourceWaitSeconds.SECONDS_30, label: '30 秒' },
+	{ value: EnumAutoSourceWaitSeconds.SECONDS_60, label: '60 秒' },
+];
+
+/** 等待時間的預設值：未記憶或記憶值不在選項內時使用 */
+const AUTO_SOURCE_WAIT_DEFAULT = EnumAutoSourceWaitSeconds.SECONDS_30;
+
+/** 等待時間的儲存鍵：跨頁面載入記憶 */
+const AUTO_SOURCE_WAIT_STORAGE_KEY = 'movieffm:auto-source-switch-wait';
+
+/**
+ * 解析記憶的等待秒數：僅接受選項內的值，其餘（鍵不存在、值被改寫）回傳預設值。
+ *
+ * @returns 等待秒數
+ */
+function resolveStoredWaitSeconds(): EnumAutoSourceWaitSeconds
+{
+	const stored = readStoredValue<number>(AUTO_SOURCE_WAIT_STORAGE_KEY, AUTO_SOURCE_WAIT_DEFAULT);
+
+	return AUTO_SOURCE_WAIT_OPTIONS.some((option) => option.value === stored)
+		? stored as EnumAutoSourceWaitSeconds
+		: AUTO_SOURCE_WAIT_DEFAULT;
+}
+
+/**
+ * 建立等待時間選單：選單值為秒數字串，變更時寫入記憶。
+ *
+ * @param onChange - 等待秒數變更回呼
+ * @returns 選單元素
+ */
+function createWaitSelect(onChange: (seconds: EnumAutoSourceWaitSeconds) => void): HTMLSelectElement
+{
+	const select = document.createElement('select');
+	select.style.cssText = AUTO_SOURCE_WAIT_SELECT_STYLE;
+
+	AUTO_SOURCE_WAIT_OPTIONS.forEach(({ value, label }) =>
+	{
+		const option = document.createElement('option');
+		option.value = String(value);
+		option.textContent = label;
+		select.appendChild(option);
+	});
+
+	select.value = String(resolveStoredWaitSeconds());
+
+	select.addEventListener('change', () =>
+	{
+		onChange(Number(select.value) as EnumAutoSourceWaitSeconds);
+		writeStoredValue(AUTO_SOURCE_WAIT_STORAGE_KEY, Number(select.value));
+	});
+
+	return select;
+}
 
 /**
  * 掛載控制項：置於片源區塊（.single_tabs）之前，使其位於片源按鈕上方；
@@ -55,7 +125,8 @@ function buildAttemptOrder(startIndex: number, count: number): number[]
 
 /**
  * 自動切換分流控制項：由目前分流位置的下一個開始，往後逐一嘗試切換，
- * 每個分流等待載入判定（SOURCE_LOAD_TIMEOUT_MS，以影片時間長度可取得為成功），
+ * 每個分流等待載入判定（等待時間由選單設定 10／20／30／60 秒並記憶，
+ * 以影片時間長度可取得為成功），
  * 載入成功即停止；一輪（其餘每個分流各嘗試一次）結束仍未成功亦停止，
  * 除非使用者再次按下按鈕重新開始一輪。
  *
@@ -81,7 +152,20 @@ export function createAutoSourceSwitchControl(): void
 
 	const statusText = document.createElement('span');
 
+	/** 目前的等待秒數：選單變更時更新，每次分流切換判定時取用 */
+	let waitSeconds = resolveStoredWaitSeconds();
+
+	const waitSelect = createWaitSelect((seconds) =>
+	{
+		waitSeconds = seconds;
+	});
+
+	const waitLabel = document.createElement('label');
+	waitLabel.appendChild(document.createTextNode('等待：'));
+	waitLabel.appendChild(waitSelect);
+
 	control.appendChild(toggleButton);
+	control.appendChild(waitLabel);
 	control.appendChild(statusText);
 	placeControlAboveSourceTabs(control);
 
@@ -146,7 +230,7 @@ export function createAutoSourceSwitchControl(): void
 
 			setStatus('等待分流 ' + (targetIndex + 1) + '/' + sourceCount + ' 載入…');
 
-			const loaded = await evaluateSelectedSource(targetIndex, SOURCE_LOAD_TIMEOUT_MS);
+			const loaded = await evaluateSelectedSource(targetIndex, waitSeconds * 1000);
 
 			if (!isRunning)
 			{
