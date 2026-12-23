@@ -1,8 +1,8 @@
-/** 片源按鈕選擇器：每顆按鈕為 a.ctuijian，DOM 順序即按鈕序列，名稱不列入偵測 */
-export const SOURCE_BUTTON_SELECTOR = 'a.ctuijian';
+/** 片源按鈕選擇器：舊版為 a.ctuijian、新版為 #playeroptionsul 下帶 data-idx 的 li（預告片 li 無 data-idx 故不列入）；DOM 順序即按鈕序列，名稱不列入偵測 */
+export const SOURCE_BUTTON_SELECTOR = 'a.ctuijian, #playeroptionsul > li[data-idx]';
 
-/** 片源按鈕的「目前選中」class 標記 */
-export const SOURCE_SELECTED_CLASS = 'selected';
+/** 片源按鈕的「目前選中」選擇器：舊版按鈕標記 selected、新版 li 標記 on */
+const SOURCE_SELECTED_SELECTOR = 'a.ctuijian.selected, #playeroptionsul > li[data-idx].on';
 
 /** 各集按鈕選擇器：每顆按鈕為 a.dooplay_player_option，名稱不列入偵測 */
 export const EPISODE_BUTTON_SELECTOR = 'a.dooplay_player_option';
@@ -36,6 +36,18 @@ export interface IEpisodeButtonGroupStructure
 	activeIndex: number;
 }
 
+/** 目前選中的片源按鈕元素；無選中者時為 null */
+export function getSelectedSourceButton(): Element | null
+{
+	return document.querySelector(SOURCE_SELECTED_SELECTOR);
+}
+
+/** 判斷片源按鈕是否處於選中態：新舊版結構的選中 class 不同，統一由此判定 */
+export function isSourceSelected(button: Element): boolean
+{
+	return button.matches(SOURCE_SELECTED_SELECTOR);
+}
+
 /**
  * 列舉片源按鈕組：僅回傳結構資訊（索引與選中態），
  * 不使用按鈕名稱，名稱與排序的意義由呼叫端自行決定。
@@ -46,8 +58,31 @@ export function getSourceButtons(): ISourceButtonStructure[]
 {
 	return Array.from(document.querySelectorAll(SOURCE_BUTTON_SELECTOR)).map((button, index) => ({
 		index,
-		selected: button.classList.contains(SOURCE_SELECTED_CLASS),
+		selected: isSourceSelected(button),
 	}));
+}
+
+/**
+ * 依序列索引取得片源按鈕元素：切換目標以索引傳遞，套用狀態前才重新解析元素，
+ * 避免於選中態換位前固定元素引用而錯位。
+ *
+ * @param index - 片源按鈕於 DOM 順序中的序列索引
+ * @returns 片源按鈕；索引不存在時為 null
+ */
+export function getSourceButton(index: number): Element | null
+{
+	return document.querySelectorAll(SOURCE_BUTTON_SELECTOR)[index] ?? null;
+}
+
+/**
+ * 取得片源按鈕於 DOM 順序中的序列索引。
+ *
+ * @param button - 片源按鈕元素
+ * @returns 序列索引；不屬於片源按鈕時為 -1
+ */
+export function getSourceButtonIndex(button: Element): number
+{
+	return Array.from(document.querySelectorAll(SOURCE_BUTTON_SELECTOR)).indexOf(button);
 }
 
 /**

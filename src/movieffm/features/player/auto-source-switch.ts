@@ -126,7 +126,7 @@ export function createAutoSourceSwitchControl(): void
 
 			setStatus('等待分流 ' + (targetIndex + 1) + '/' + sourceCount + ' 載入…');
 
-			const loaded = await evaluateSelectedSource(SOURCE_LOAD_TIMEOUT_MS);
+			const loaded = await evaluateSelectedSource(targetIndex, SOURCE_LOAD_TIMEOUT_MS);
 
 			if (!isRunning)
 			{

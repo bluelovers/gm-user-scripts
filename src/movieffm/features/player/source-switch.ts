@@ -1,10 +1,12 @@
 import {
 	SOURCE_BUTTON_SELECTOR,
-	SOURCE_SELECTED_CLASS,
 	clickEpisodeButtonInActiveGroup,
 	getCurrentEpisodeIndex,
 	getCurrentSourceIndex,
+	getSourceButtonIndex,
+	isSourceSelected,
 } from './source-navigation.js';
+import { finalizeSourceBeforeSwitch } from './source-load-status.js';
 
 /** 等待片源切換完成的逾時上限（毫秒）：實測切換為非同步，class 換屬於 600ms 內完成 */
 const SOURCE_SWITCH_TIMEOUT_MS = 10000;
@@ -84,12 +86,15 @@ export async function restoreEpisodeAfterSwitch(episodeIndex: number, targetSour
 export async function switchSourceKeepEpisode(targetSourceIndex: number): Promise<boolean>
 {
 	const episodeIndex = getCurrentEpisodeIndex();
-	const sources = document.querySelectorAll<HTMLAnchorElement>(SOURCE_BUTTON_SELECTOR);
+	const sources = document.querySelectorAll<HTMLElement>(SOURCE_BUTTON_SELECTOR);
 
 	if (targetSourceIndex < 0 || targetSourceIndex >= sources.length)
 	{
 		return false;
 	}
+
+	/** 切換前收束前一片源狀態並取消其進行中評估，避免舊評估於切換後錯位套用 */
+	finalizeSourceBeforeSwitch();
 
 	sources[targetSourceIndex].click();
 
@@ -123,12 +128,12 @@ export function watchSourceClickKeepEpisode(onEpisodeRestored?: (restored: boole
 		}
 
 		/** 點擊的按鈕已處於選中態時不會產生切換，無需恢復 */
-		if (button.classList.contains(SOURCE_SELECTED_CLASS))
+		if (isSourceSelected(button))
 		{
 			return;
 		}
 
-		const targetIndex = Array.from(document.querySelectorAll(SOURCE_BUTTON_SELECTOR)).indexOf(button);
+		const targetIndex = getSourceButtonIndex(button);
 
 		if (targetIndex === -1)
 		{

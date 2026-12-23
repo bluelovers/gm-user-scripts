@@ -1,10 +1,9 @@
 import { overlayVisibilityController } from './overlay-visibility.js';
 import {
-	SOURCE_BUTTON_SELECTOR,
-	SOURCE_SELECTED_CLASS,
 	getCurrentEpisodeIndex,
 	getEpisodeButtonInActiveGroup,
 	getFollowingEpisodeIndex,
+	getSelectedSourceButton,
 } from './source-navigation.js';
 
 /** 集數資訊面板的唯一 ID */
@@ -107,7 +106,7 @@ export function createEpisodeInfoPanel(): IEpisodeInfoPanelHandle | null
 
 		currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex()));
 		nextEpisodeValue.textContent = followingIndex === -1 ? '已是最後一集' : getButtonName(getEpisodeButtonInActiveGroup(followingIndex));
-		sourceNameValue.textContent = getButtonName(document.querySelector(SOURCE_BUTTON_SELECTOR + '.' + SOURCE_SELECTED_CLASS));
+		sourceNameValue.textContent = getButtonName(getSelectedSourceButton());
 	}
 
 	document.body.appendChild(panel);
