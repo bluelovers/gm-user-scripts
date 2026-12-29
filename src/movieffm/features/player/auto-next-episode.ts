@@ -3,8 +3,9 @@ import { getLastUserActivityTime, watchUserActivity } from '../../../lib/event/u
 import { readStoredValue, writeStoredValue } from '../../../lib/storage/local-storage.js';
 import { EnumVideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
 import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
-import { enterPlayerPageFullscreen, isPlayerPageFullscreen } from './page-fullscreen.js';
-import { getPlayerElement, overlayPlacementController } from './overlay-geometry.js';
+import { captureFullscreenState, mergeFullscreenSnapshot, restoreFullscreenState } from './fullscreen-restore.js';
+import type { IFullscreenSnapshot } from './fullscreen-restore.js';
+import { overlayPlacementController } from './overlay-geometry.js';
 import { overlayVisibilityController } from './overlay-visibility.js';
 import { clickEpisodeButtonInActiveGroup, getEpisodeButtonInActiveGroup, getFollowingEpisodeIndex } from './source-navigation.js';
 
@@ -101,11 +102,8 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	/** 影片就緒自動播放的狀態監聽解除函式；尚未觸發或已觸發完成時為 null */
 	let pendingAutoplayWatch: (() => void) | null = null;
 
-	/** 切換後是否需恢復網頁全螢幕：倒數啟動或歸零點擊前曾處於網頁全螢幕即為 true */
-	let resumePageFullscreen = false;
-
-	/** 切換前的 fullscreen element（即 document.fullscreenElement）；非 null 代表切換前處於 element fullscreen，就緒後須試圖恢復 */
-	let resumeFullscreenElement: Element | null = null;
+	/** 切換前的全螢幕狀態快照：倒數啟動與歸零點擊前記錄，影片就緒後試圖恢復 */
+	let pendingFullscreenSnapshot: IFullscreenSnapshot | null = null;
 
 	/** 倒數顯示：固定於畫面右側中間的獨立元素，large 字級與醒目紅底 */
 	const countdownDisplay = document.createElement('div');
@@ -205,7 +203,7 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	 * 觸發自動下一集後，等待影片就緒（canplay）即自動播放；
 	 * 沿用 watchVideoState，故切換過程重建 video 元素時自動重新綁定。
 	 * 播放請求被瀏覽器自動播放政策拒絕時靜默忽略，不中斷後續流程。
-	 * 切換前曾處於網頁全螢幕（resumePageFullscreen）時，就緒後先恢復全螢幕再播放。
+	 * 切換前曾處於全螢幕（pendingFullscreenSnapshot）時，就緒後先恢復全螢幕再播放。
 	 */
 	function playVideoWhenReady(): void
 	{
@@ -233,21 +231,11 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 
 			const video = getVideoElement();
 
-			/** 切換過程可能退出 element fullscreen，就緒後對原本的 fullscreen element 重新請求（該元素已被替換時改用目前播放器容器） */
-			if (resumeFullscreenElement && !document.fullscreenElement)
+			/** 切換過程可能退出全螢幕（element 與網頁全螢幕），就緒後一併試圖恢復 */
+			if (pendingFullscreenSnapshot)
 			{
-				const target = document.contains(resumeFullscreenElement) ? resumeFullscreenElement : getPlayerElement();
-
-				if (target)
-				{
-					void target.requestFullscreen().catch(() => undefined);
-				}
-			}
-
-			/** 切換過程可能退出播放器的網頁全螢幕（CSS 模式），就緒後點擊其控制項恢復（仍處於該模式時略過） */
-			if (resumePageFullscreen && !isPlayerPageFullscreen())
-			{
-				enterPlayerPageFullscreen();
+				restoreFullscreenState(pendingFullscreenSnapshot);
+				pendingFullscreenSnapshot = null;
 			}
 
 			if (video && video.paused)
@@ -300,8 +288,7 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 		}
 
 		/** 記錄目前全螢幕狀態（element fullscreen 與網頁全螢幕）：切換後可能被退出，於影片就緒時試圖恢復 */
-		resumeFullscreenElement = document.fullscreenElement;
-		resumePageFullscreen = isPlayerPageFullscreen();
+		pendingFullscreenSnapshot = captureFullscreenState();
 
 		/** 下一集名稱：倒數期間集數資訊面板已讓位隱藏，併入倒數提示讓使用者得知切換目標 */
 		const nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(followingIndex));
@@ -331,9 +318,8 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 					return;
 				}
 
-				/** 點擊前再取一次全螢幕狀態（倒數期間可能被手動切換全螢幕） */
-				resumeFullscreenElement = resumeFullscreenElement ?? document.fullscreenElement;
-				resumePageFullscreen = resumePageFullscreen || isPlayerPageFullscreen();
+				/** 點擊前再取一次全螢幕狀態（倒數期間可能被手動切換全螢幕），與倒數啟動時的記錄取併集 */
+				pendingFullscreenSnapshot = mergeFullscreenSnapshot(pendingFullscreenSnapshot, captureFullscreenState());
 
 				clickEpisodeButtonInActiveGroup(targetIndex);
 

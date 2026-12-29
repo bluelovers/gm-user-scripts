@@ -1,3 +1,4 @@
+import { captureFullscreenState, restoreFullscreenStateWhenReady } from './fullscreen-restore.js';
 import { overlayVisibilityController } from './overlay-visibility.js';
 import {
 	clickEpisodeButtonInActiveGroup,
@@ -123,26 +124,45 @@ export function createEpisodeInfoPanel(): IEpisodeInfoPanelHandle | null
 	navRow.appendChild(nextButton);
 	panel.appendChild(navRow);
 
+	/** 切換集數後的全螢幕恢復監聽；新的切換會取消前一次尚未觸發的恢復 */
+	let pendingFullscreenRestore: (() => void) | null = null;
+
+	/**
+	 * 切換集數並於影片就緒後恢復全螢幕：
+	 * 切換可能使播放器退出網頁全螢幕或 element fullscreen，
+	 * 故於點擊前記錄狀態、就緒後一併恢復（與自動切換下一集同一恢復路徑）。
+	 *
+	 * @param targetIndex - 目標集數索引；-1 時不切換
+	 */
+	function switchEpisode(targetIndex: number): void
+	{
+		if (targetIndex === -1)
+		{
+			return;
+		}
+
+		if (pendingFullscreenRestore)
+		{
+			pendingFullscreenRestore();
+			pendingFullscreenRestore = null;
+		}
+
+		const snapshot = captureFullscreenState();
+
+		clickEpisodeButtonInActiveGroup(targetIndex);
+		pendingFullscreenRestore = restoreFullscreenStateWhenReady(snapshot);
+	}
+
 	/** 點擊上一集：已是分組第一集時按鈕停用，不會觸發 */
 	previousButton.addEventListener('click', () =>
 	{
-		const precedingIndex = getPrecedingEpisodeIndex();
-
-		if (precedingIndex !== -1)
-		{
-			clickEpisodeButtonInActiveGroup(precedingIndex);
-		}
+		switchEpisode(getPrecedingEpisodeIndex());
 	});
 
 	/** 點擊下一集：已是分組最後一集時按鈕停用，不會觸發 */
 	nextButton.addEventListener('click', () =>
 	{
-		const followingIndex = getFollowingEpisodeIndex();
-
-		if (followingIndex !== -1)
-		{
-			clickEpisodeButtonInActiveGroup(followingIndex);
-		}
+		switchEpisode(getFollowingEpisodeIndex());
 	});
 
 	/** 更新三行資訊與導覽按鈕可用性：名稱來自按鈕文字（第一個文字節點，不含徽章）；已是最後一集時下一集顯示「已是最後一集」 */
@@ -173,6 +193,14 @@ export function createEpisodeInfoPanel(): IEpisodeInfoPanelHandle | null
 		dispose: function disposeEpisodeInfoPanel(): void
 		{
 			classObserver.disconnect();
+
+			/** 面板已卸載：取消尚未觸發的全螢幕恢復，避免卸載後仍變更全螢幕狀態 */
+			if (pendingFullscreenRestore)
+			{
+				pendingFullscreenRestore();
+				pendingFullscreenRestore = null;
+			}
+
 			overlayVisibilityController.unregister(panel);
 			panel.remove();
 		},
