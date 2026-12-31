@@ -77,6 +77,8 @@ export const meta = `// ==UserScript==
 | `name` | 未設定時預設為**目錄名稱** |
 | `namespace` | 未設定時預設為 `bluelovers` |
 | `author` | 未設定時預設為 `bluelovers` |
+| `downloadURL` / `updateURL` | 未設定時預設為 GitHub raw 安裝網址（`.../v2-202608/dist/<目錄名>.user.js`） |
+| `homepage` | 未設定時預設為 GitHub 專案頁（`https://github.com/bluelovers/gm-user-scripts`） |
 | 輸出順序 | 由 `META_KEY_ORDER` 標準化（`name → namespace → version → author → ...`） |
 
 `IUserscriptMeta` 的完整欄位定義見 `src/meta-types.ts`

@@ -53,6 +53,15 @@ const META_KEY_ORDER: string[] = [
 ];
 
 /**
+ * GitHub raw 下載基底網址：dist 產物已提交至 git，
+ * raw 網址可直接作為腳本的安裝與更新來源
+ */
+const GITHUB_RAW_DIST_BASE = 'https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist';
+
+/** GitHub 專案首頁 */
+const GITHUB_HOMEPAGE = 'https://github.com/bluelovers/gm-user-scripts';
+
+/**
  * 將 metadata 轉為 ==UserScript== 標頭字串
  * - 字串：原樣回傳（現有實作）
  * - 物件：key 對應 @<key> 指令，陣列展開多行，純量單行，並對齊
@@ -85,6 +94,15 @@ export function renderMeta(name: string, meta?: IUserscriptMeta | string): strin
 		// namespace / author 未設定時預設為 bluelovers
 		obj.namespace ??= 'bluelovers';
 		obj.author ??= 'bluelovers';
+
+		/**
+		 * GitHub 安裝 / 更新與首頁網址預設值：
+		 * 腳本可直接由 GitHub raw 安裝並供更新檢查；
+		 * 個別 meta.ts 已自行指定者不覆寫
+		 */
+		obj.downloadURL ??= `${GITHUB_RAW_DIST_BASE}/${name}.user.js`;
+		obj.updateURL ??= obj.downloadURL;
+		obj.homepage ??= GITHUB_HOMEPAGE;
 
 		const entries = tsObjectEntries(sortObjectKeys(obj, META_KEY_ORDER) as any as Required<IUserscriptMeta>).filter(([k, v]) => k !== 'raw' && v != null);
 		const raw = (Array.isArray(obj.raw) ? obj.raw : []) as IUserscriptMeta['raw'];
