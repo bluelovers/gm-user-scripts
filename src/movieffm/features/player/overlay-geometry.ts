@@ -289,20 +289,37 @@ export function unwatchOverlayState(element: HTMLElement, apply: IOverlayStateBe
 	}
 }
 
-/** 勾選控制項定位行為：預設右下角；與播放器控制區重疊時上移避開（偏移量由幾何計算） */
+/** 手機版底部導覽列的元素 ID：可見時覆蓋層須高於其上緣 */
+const BOTTOM_MENU_ID = 'wp-bottom-menu';
+
+/** 取得底部導覽列高度（像素）；不存在或不可見（高度為 0）時為 0 */
+function getBottomMenuHeight(): number
+{
+	const menu = document.getElementById(BOTTOM_MENU_ID);
+
+	return menu ? menu.getBoundingClientRect().height : 0;
+}
+
+/**
+ * 勾選控制項定位行為：預設右下角；
+ * 與播放器控制區重疊時上移避開、手機版底部導覽列可見時高於其上緣
+ * （偏移量由幾何計算），兩條件併存時取較高的偏移。
+ */
 function applyCheckboxPlacement(overlay: HTMLElement): void
 {
 	const controlAreaRect = getPlayerControlAreaRect();
-	const defaultRect = getOverlayRectAtBottom(overlay, OVERLAY_DEFAULT_BOTTOM_PX);
+
+	/** 底部偏移：導覽列可見時以其高度墊高（導覽列不可見時即預設偏移） */
+	let bottomPx = getBottomMenuHeight() + OVERLAY_DEFAULT_BOTTOM_PX;
+
+	const defaultRect = getOverlayRectAtBottom(overlay, bottomPx);
 
 	if (controlAreaRect && rectsOverlap(defaultRect, controlAreaRect))
 	{
-		overlay.style.bottom = (window.innerHeight - controlAreaRect.top + OVERLAY_AVOID_MARGIN_PX) + 'px';
+		bottomPx = Math.max(bottomPx, window.innerHeight - controlAreaRect.top + OVERLAY_AVOID_MARGIN_PX);
 	}
-	else
-	{
-		overlay.style.bottom = OVERLAY_DEFAULT_BOTTOM_PX + 'px';
-	}
+
+	overlay.style.bottom = bottomPx + 'px';
 }
 
 /** 還原定位行為寫入的底部偏移 */
