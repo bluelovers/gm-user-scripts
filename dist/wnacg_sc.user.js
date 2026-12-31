@@ -4,7 +4,10 @@
 // @version     2026-08-30
 // @author      bluelovers
 // @description wnacg 漫畫站增強：深色背景、圖片自動縮放、頁數指示器、鍵盤導覽與去廣告。
+// @homepage    https://github.com/bluelovers/gm-user-scripts
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=wnacg.com
+// @updateURL   https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/wnacg_sc.user.js
+// @downloadURL https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/wnacg_sc.user.js
 // @include     http*://*.wnacg.com/*
 // @include     http*://*.wnacg.org/*
 // @include     http*://wnacg.com/*

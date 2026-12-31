@@ -4,7 +4,10 @@
 // @version     2026-12-22
 // @author      bluelovers
 // @description haiyong.site 遊戲頁右側中間的透明浮動區，hover 顯示遊戲名稱與 ROM 下載連結。
+// @homepage    https://github.com/bluelovers/gm-user-scripts
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=haiyong.site
+// @updateURL   https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/emulator_rom.user.js
+// @downloadURL https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/emulator_rom.user.js
 // @match       https://*.haiyong.site/*
 // ==/UserScript==
 (() => {

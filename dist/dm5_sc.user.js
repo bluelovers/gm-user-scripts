@@ -4,7 +4,10 @@
 // @version     2026-01-10
 // @author      bluelovers
 // @description DM5漫画阅读器，支持键盘导航、自动调整图片大小及显示当前页数。
+// @homepage    https://github.com/bluelovers/gm-user-scripts
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=dm5.com
+// @updateURL   https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/dm5_sc.user.js
+// @downloadURL https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/dm5_sc.user.js
 // @match       https://www.dm5.com/*
 // @grant       unsafeWindow
 // ==/UserScript==

@@ -4,7 +4,10 @@
 // @version     2026-08-31
 // @author      bluelovers
 // @description Google 搜尋頁面增強：搜尋結果新分頁開啟、中文搜尋篩選、日本搜尋切換、翻譯連結
+// @homepage    https://github.com/bluelovers/gm-user-scripts
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=google.com
+// @updateURL   https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/google_search.user.js
+// @downloadURL https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/google_search.user.js
 // @include     http*://encrypted.google.com/*
 // @include     http*://www.google.co.jp/*
 // @include     http*://*.google.*/blank.html

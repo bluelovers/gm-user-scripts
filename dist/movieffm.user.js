@@ -4,7 +4,10 @@
 // @version     2026-09-07
 // @author      bluelovers
 // @description movieffm 動漫列表頁：為已完結（全XX集／已完結）的項目加上醒目邊框。
+// @homepage    https://github.com/bluelovers/gm-user-scripts
 // @icon        https://www.google.com/s2/favicons?sz=64&domain=mvffm.net
+// @updateURL   https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/movieffm.user.js
+// @downloadURL https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/movieffm.user.js
 // @match       https://www.movieffm.net/*
 // @match       https://www.mvffm.net/*
 // ==/UserScript==
@@ -253,6 +256,21 @@
     return lastActivityTime;
   }
 
+  // src/lib/storage/local-storage.ts
+  function readStoredValue(key, fallback) {
+    try {
+      let raw = window.localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  }
+  function writeStoredValue(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }
+
   // src/movieffm/features/video/state.ts
   function getVideoElement() {
     return document.querySelector("video.art-video");
@@ -395,6 +413,53 @@
   }
   var overlayPlacementController = createOverlayStateController(applyCheckboxPlacement, resetCheckboxPlacement);
 
+  // src/movieffm/features/player/page-fullscreen.ts
+  var PLAYER_PAGE_FULLSCREEN_CLASS = "art-fullscreen-web", PAGE_FULLSCREEN_CONTROL_SELECTOR = ".art-control-fullscreenWeb";
+  function isPlayerPageFullscreen() {
+    let player = getPlayerElement();
+    return player !== null && player.classList.contains(PLAYER_PAGE_FULLSCREEN_CLASS);
+  }
+  function enterPlayerPageFullscreen() {
+    if (isPlayerPageFullscreen())
+      return;
+    document.querySelector(PAGE_FULLSCREEN_CONTROL_SELECTOR)?.click();
+  }
+
+  // src/movieffm/features/player/fullscreen-restore.ts
+  function captureFullscreenState() {
+    return {
+      fullscreenElement: document.fullscreenElement,
+      pageFullscreen: isPlayerPageFullscreen()
+    };
+  }
+  function mergeFullscreenSnapshot(existing, current) {
+    if (!existing)
+      return current;
+    return {
+      fullscreenElement: existing.fullscreenElement ?? current.fullscreenElement,
+      pageFullscreen: existing.pageFullscreen || current.pageFullscreen
+    };
+  }
+  function restoreFullscreenState(snapshot) {
+    if (snapshot.fullscreenElement && !document.fullscreenElement) {
+      let target = document.contains(snapshot.fullscreenElement) ? snapshot.fullscreenElement : getPlayerElement();
+      if (target)
+        target.requestFullscreen().catch(() => {
+          return;
+        });
+    }
+    if (snapshot.pageFullscreen && !isPlayerPageFullscreen())
+      enterPlayerPageFullscreen();
+  }
+  function restoreFullscreenStateWhenReady(snapshot) {
+    let disposed = !1, disposeWatch = watchVideoState((state) => {
+      if (disposed || state !== "loaded" /* LOADED */)
+        return;
+      disposed = !0, disposeWatch(), restoreFullscreenState(snapshot);
+    });
+    return disposeWatch;
+  }
+
   // src/movieffm/features/player/overlay-visibility.ts
   function pointerIsInside(element, x, y) {
     let rect = element.getBoundingClientRect();
@@ -415,12 +480,24 @@
   var overlayVisibilityController = createOverlayStateController(applyOverlayVisibility, resetOverlayVisibility);
 
   // src/movieffm/features/player/source-navigation.ts
-  var SOURCE_BUTTON_SELECTOR = "a.ctuijian", SOURCE_SELECTED_CLASS = "selected";
+  var SOURCE_BUTTON_SELECTOR = "a.ctuijian, #playeroptionsul > li[data-idx]";
+  function getSelectedSourceButton() {
+    return document.querySelector("a.ctuijian.selected, #playeroptionsul > li[data-idx].on");
+  }
+  function isSourceSelected(button) {
+    return button.matches("a.ctuijian.selected, #playeroptionsul > li[data-idx].on");
+  }
   function getSourceButtons() {
-    return Array.from(document.querySelectorAll("a.ctuijian")).map((button, index) => ({
+    return Array.from(document.querySelectorAll("a.ctuijian, #playeroptionsul > li[data-idx]")).map((button, index) => ({
       index,
-      selected: button.classList.contains("selected")
+      selected: isSourceSelected(button)
     }));
+  }
+  function getSourceButton(index) {
+    return document.querySelectorAll("a.ctuijian, #playeroptionsul > li[data-idx]")[index] ?? null;
+  }
+  function getSourceButtonIndex(button) {
+    return Array.from(document.querySelectorAll("a.ctuijian, #playeroptionsul > li[data-idx]")).indexOf(button);
   }
   function getEpisodeButtonGroups() {
     return Array.from(document.querySelectorAll(".sourcelist")).map((group, groupIndex) => {
@@ -457,6 +534,12 @@
       return -1;
     return activeGroup.activeIndex < activeGroup.buttonCount - 1 ? activeGroup.activeIndex + 1 : -1;
   }
+  function getPrecedingEpisodeIndex() {
+    let activeGroup = findActiveEpisodeGroup();
+    if (!activeGroup)
+      return -1;
+    return activeGroup.activeIndex > 0 ? activeGroup.activeIndex - 1 : -1;
+  }
   function getEpisodeButtonsInActiveGroup() {
     let activeEpisode = document.querySelector("a.dooplay_player_option.active"), group = activeEpisode ? activeEpisode.closest(".sourcelist") : null;
     return group ? Array.from(group.querySelectorAll("a.dooplay_player_option")) : [];
@@ -473,7 +556,7 @@
   }
 
   // src/movieffm/features/player/episode-info-panel.ts
-  var EPISODE_INFO_PANEL_ID = "vsd-episode-info-panel", EPISODE_INFO_PANEL_STYLE = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: rgba(0, 0, 0, 0.75); color: #ffffff; font-size: 16px; line-height: 1.9; padding: 16px 20px; border-radius: 8px; user-select: none; transition: opacity 0.25s ease;";
+  var EPISODE_INFO_PANEL_ID = "vsd-episode-info-panel", EPISODE_INFO_PANEL_STYLE = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: rgba(0, 0, 0, 0.75); color: #ffffff; font-size: 16px; line-height: 1.9; padding: 16px 20px; border-radius: 8px; user-select: none; transition: opacity 0.25s ease;", EPISODE_NAV_BUTTON_STYLE = "padding: 4px 12px; font-size: 14px; cursor: pointer; border-radius: 4px;";
   function setEpisodeInfoPanelVisible(visible) {
     let panel = document.getElementById(EPISODE_INFO_PANEL_ID);
     if (panel)
@@ -500,54 +583,75 @@
       let value = document.createElement("span");
       return row.appendChild(value), panel.appendChild(row), value;
     }
-    let currentEpisodeValue = createInfoRow("目前集數"), nextEpisodeValue = createInfoRow("下一集"), sourceNameValue = createInfoRow("片源");
+    let currentEpisodeValue = createInfoRow("目前集數"), nextEpisodeValue = createInfoRow("下一集"), sourceNameValue = createInfoRow("片源"), navRow = document.createElement("div");
+    navRow.style.cssText = "display: flex; gap: 8px; margin-top: 8px;";
+    let previousButton = document.createElement("button");
+    previousButton.type = "button", previousButton.textContent = "上一集", previousButton.style.cssText = EPISODE_NAV_BUTTON_STYLE;
+    let nextButton = document.createElement("button");
+    nextButton.type = "button", nextButton.textContent = "下一集", nextButton.style.cssText = EPISODE_NAV_BUTTON_STYLE, navRow.appendChild(previousButton), navRow.appendChild(nextButton), panel.appendChild(navRow);
+    let pendingFullscreenRestore = null;
+    function switchEpisode(targetIndex) {
+      if (targetIndex === -1)
+        return;
+      if (pendingFullscreenRestore)
+        pendingFullscreenRestore(), pendingFullscreenRestore = null;
+      let snapshot = captureFullscreenState();
+      clickEpisodeButtonInActiveGroup(targetIndex), pendingFullscreenRestore = restoreFullscreenStateWhenReady(snapshot);
+    }
+    previousButton.addEventListener("click", () => {
+      switchEpisode(getPrecedingEpisodeIndex());
+    }), nextButton.addEventListener("click", () => {
+      switchEpisode(getFollowingEpisodeIndex());
+    });
     function updateEpisodeInfo() {
       let followingIndex = getFollowingEpisodeIndex();
-      currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex())), nextEpisodeValue.textContent = followingIndex === -1 ? "已是最後一集" : getButtonName(getEpisodeButtonInActiveGroup(followingIndex)), sourceNameValue.textContent = getButtonName(document.querySelector(SOURCE_BUTTON_SELECTOR + "." + SOURCE_SELECTED_CLASS));
+      currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex())), nextEpisodeValue.textContent = followingIndex === -1 ? "已是最後一集" : getButtonName(getEpisodeButtonInActiveGroup(followingIndex)), sourceNameValue.textContent = getButtonName(getSelectedSourceButton()), previousButton.disabled = getPrecedingEpisodeIndex() === -1, nextButton.disabled = followingIndex === -1;
     }
     document.body.appendChild(panel), updateEpisodeInfo(), overlayVisibilityController.register(panel);
     let classObserver = new MutationObserver(updateEpisodeInfo);
     return classObserver.observe(document.body, { attributes: !0, attributeFilter: ["class"], subtree: !0 }), {
       panel,
       dispose: function disposeEpisodeInfoPanel() {
-        classObserver.disconnect(), overlayVisibilityController.unregister(panel), panel.remove();
+        if (classObserver.disconnect(), pendingFullscreenRestore)
+          pendingFullscreenRestore(), pendingFullscreenRestore = null;
+        overlayVisibilityController.unregister(panel), panel.remove();
       }
     };
   }
 
-  // src/movieffm/features/player/page-fullscreen.ts
-  var PLAYER_PAGE_FULLSCREEN_CLASS = "art-fullscreen-web", PAGE_FULLSCREEN_CONTROL_SELECTOR = ".art-control-fullscreenWeb";
-  function isPlayerPageFullscreen() {
-    let player = getPlayerElement();
-    return player !== null && player.classList.contains(PLAYER_PAGE_FULLSCREEN_CLASS);
-  }
-  function enterPlayerPageFullscreen() {
-    if (isPlayerPageFullscreen())
-      return;
-    document.querySelector(PAGE_FULLSCREEN_CONTROL_SELECTOR)?.click();
-  }
-
   // src/movieffm/features/player/auto-next-episode.ts
-  var AUTO_NEXT_CONTROL_ID = "vsd-auto-next-control", AUTO_NEXT_COUNTDOWN_ID = "vsd-auto-next-countdown", AUTO_NEXT_COUNTDOWN_SECONDS = 10, INACTIVITY_PAUSE_EPISODE_COUNT = 2;
+  var AUTO_NEXT_CONTROL_ID = "vsd-auto-next-control", AUTO_NEXT_COUNTDOWN_ID = "vsd-auto-next-countdown", AUTO_NEXT_COUNTDOWN_SECONDS = 10, INACTIVITY_PAUSE_EPISODE_COUNT = 2, AUTO_NEXT_CHECKED_STORAGE_KEY = "movieffm:auto-next-checked", AUTO_NEXT_AUTOPLAY_STORAGE_KEY = "movieffm:auto-next-autoplay", AUTO_NEXT_LABEL_CSS = `
+	#vsd-auto-next-control label {
+		display: block;
+		padding: 4px 0;
+		cursor: pointer;
+	}
+	#vsd-auto-next-control label:hover {
+		color: #9ed8ff;
+		background: rgba(255, 255, 255, 0.12);
+		border-radius: 3px;
+	}
+`;
   function createAutoNextEpisodeControl() {
     if (document.getElementById(AUTO_NEXT_CONTROL_ID))
       return null;
-    let countdownTimer = null, isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = Date.now(), pendingAutoplayWatch = null, resumePageFullscreen = !1, resumeFullscreenElement = null, countdownDisplay = document.createElement("div");
+    GM_addStyle(AUTO_NEXT_LABEL_CSS);
+    let countdownTimer = null, isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = Date.now(), pendingAutoplayWatch = null, pendingFullscreenSnapshot = null, countdownDisplay = document.createElement("div");
     countdownDisplay.id = AUTO_NEXT_COUNTDOWN_ID, countdownDisplay.style.cssText = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: #ff3b30; color: #ffffff; font-size: 32px; font-weight: bold; padding: 24px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); text-align: center; user-select: none;", countdownDisplay.style.display = "none";
     let countdownText = document.createElement("span");
     countdownDisplay.appendChild(countdownText);
     let cancelButton = document.createElement("button");
     cancelButton.type = "button", cancelButton.textContent = "取消", cancelButton.style.cssText = "display: block; margin: 16px auto 0; padding: 8px 24px; font-size: 16px; font-weight: normal; background: #ffffff; color: #ff3b30; border: none; border-radius: 4px; cursor: pointer;", countdownDisplay.appendChild(cancelButton);
     let checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
+    checkbox.type = "checkbox", checkbox.checked = readStoredValue(AUTO_NEXT_CHECKED_STORAGE_KEY, !1);
     let autoplayCheckbox = document.createElement("input");
-    autoplayCheckbox.type = "checkbox";
+    autoplayCheckbox.type = "checkbox", autoplayCheckbox.checked = readStoredValue(AUTO_NEXT_AUTOPLAY_STORAGE_KEY, !1);
     let control = document.createElement("div");
     control.id = AUTO_NEXT_CONTROL_ID, control.style.cssText = "position: fixed; right: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;";
     let checkboxLabel = document.createElement("label");
     checkboxLabel.appendChild(checkbox), checkboxLabel.appendChild(document.createTextNode(" 播放結束後自動切換下一集")), control.appendChild(checkboxLabel);
     let autoplayLabel = document.createElement("label");
-    autoplayLabel.style.display = "block", autoplayLabel.appendChild(autoplayCheckbox), autoplayLabel.appendChild(document.createTextNode(" 切換後影片就緒時自動播放")), control.appendChild(autoplayLabel), document.body.appendChild(control), document.body.appendChild(countdownDisplay), overlayPlacementController.register(control), overlayVisibilityController.register(control);
+    autoplayLabel.appendChild(autoplayCheckbox), autoplayLabel.appendChild(document.createTextNode(" 切換後影片就緒時自動播放")), control.appendChild(autoplayLabel), document.body.appendChild(control), document.body.appendChild(countdownDisplay), overlayPlacementController.register(control), overlayVisibilityController.register(control);
     function hideCountdown() {
       if (countdownTimer !== null)
         clearInterval(countdownTimer), countdownTimer = null;
@@ -572,15 +676,8 @@
         if (pendingAutoplayWatch = null, dispose)
           dispose();
         let video = getVideoElement();
-        if (resumeFullscreenElement && !document.fullscreenElement) {
-          let target = document.contains(resumeFullscreenElement) ? resumeFullscreenElement : getPlayerElement();
-          if (target)
-            target.requestFullscreen().catch(() => {
-              return;
-            });
-        }
-        if (resumePageFullscreen && !isPlayerPageFullscreen())
-          enterPlayerPageFullscreen();
+        if (pendingFullscreenSnapshot)
+          restoreFullscreenState(pendingFullscreenSnapshot), pendingFullscreenSnapshot = null;
         if (video && video.paused)
           video.play().catch(() => {
             return;
@@ -601,7 +698,7 @@
         pauseForInactivity();
         return;
       }
-      resumeFullscreenElement = document.fullscreenElement, resumePageFullscreen = isPlayerPageFullscreen();
+      pendingFullscreenSnapshot = captureFullscreenState();
       let nextEpisodeName = getButtonName(getEpisodeButtonInActiveGroup(followingIndex)), nextEpisodeLabel = nextEpisodeName ? "（" + nextEpisodeName + "）" : "", remaining = AUTO_NEXT_COUNTDOWN_SECONDS;
       renderCountdownText(remaining, nextEpisodeLabel), countdownDisplay.style.display = "block", setEpisodeInfoPanelVisible(!1), countdownTimer = setInterval(() => {
         if (remaining -= 1, remaining <= 0) {
@@ -611,14 +708,16 @@
             showLastEpisodeNotice();
             return;
           }
-          if (resumeFullscreenElement = resumeFullscreenElement ?? document.fullscreenElement, resumePageFullscreen = resumePageFullscreen || isPlayerPageFullscreen(), clickEpisodeButtonInActiveGroup(targetIndex), autoplayCheckbox.checked)
+          if (pendingFullscreenSnapshot = mergeFullscreenSnapshot(pendingFullscreenSnapshot, captureFullscreenState()), clickEpisodeButtonInActiveGroup(targetIndex), autoplayCheckbox.checked)
             playVideoWhenReady();
         } else
           renderCountdownText(remaining, nextEpisodeLabel);
       }, 1000);
     }
     cancelButton.addEventListener("click", hideCountdown), checkbox.addEventListener("change", () => {
-      hideCountdown(), isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = Date.now();
+      hideCountdown(), isPausedForInactivity = !1, hasActivitySincePause = !1, inactiveEpisodeStreak = 0, activityWindowStart = Date.now(), writeStoredValue(AUTO_NEXT_CHECKED_STORAGE_KEY, checkbox.checked);
+    }), autoplayCheckbox.addEventListener("change", () => {
+      writeStoredValue(AUTO_NEXT_AUTOPLAY_STORAGE_KEY, autoplayCheckbox.checked);
     });
     let disposeActivityWatch = watchUserActivity(() => {
       hasActivitySincePause = !0;
@@ -639,16 +738,15 @@
 
   // src/movieffm/features/player/source-load-status.ts
   var SOURCE_LOAD_TIMEOUT_MS = 30000, SOURCE_RESET_GRACE_MS = 1000, LOAD_CHECK_INTERVAL_MS = 500, SOURCE_LOAD_STYLE_ID = "vsd-source-load-style", SOURCE_LOAD_OK_CLASS = "vsd-source-load-ok", SOURCE_LOAD_FAILED_CLASS = "vsd-source-load-failed", SOURCE_LOAD_STATUS_CSS = `
-	a.ctuijian.vsd-source-load-ok {
+	a.ctuijian.vsd-source-load-ok,
+	#playeroptionsul > li[data-idx].vsd-source-load-ok {
 		border: 2px solid #3b82f6 !important;
 	}
-	a.ctuijian.vsd-source-load-failed {
+	a.ctuijian.vsd-source-load-failed,
+	#playeroptionsul > li[data-idx].vsd-source-load-failed {
 		border: 2px dashed #ef4444 !important;
 	}
-`, evaluationSequence = 0, isMounted = !1;
-  function getSelectedSourceButton() {
-    return document.querySelector(SOURCE_BUTTON_SELECTOR + "." + SOURCE_SELECTED_CLASS);
-  }
+`, evaluationSequence = 0, pendingTargetIndex = null, isMounted = !1;
   function isVideoLoaded() {
     let video = getVideoElement();
     return video !== null && Number.isFinite(video.duration) && video.duration > 0;
@@ -657,9 +755,13 @@
     let video = getVideoElement();
     return video !== null && video.error !== null;
   }
-  function waitUntilVideoLoaded(timeoutMs) {
+  function waitUntilVideoLoaded(timeoutMs, sequence) {
     return new Promise((resolve) => {
       let startTime = Date.now(), check = () => {
+        if (sequence !== evaluationSequence) {
+          resolve(!1);
+          return;
+        }
         if (isVideoLoaded()) {
           resolve(!0);
           return;
@@ -673,26 +775,54 @@
       check();
     });
   }
-  async function waitForSourceReset(graceMs) {
+  async function waitForSourceReset(graceMs, sequence) {
     let startTime = Date.now();
-    while (!hasVideoError() && isVideoLoaded() && Date.now() - startTime <= graceMs)
+    while (sequence === evaluationSequence && !hasVideoError() && isVideoLoaded() && Date.now() - startTime <= graceMs)
       await new Promise((resolve) => setTimeout(resolve, LOAD_CHECK_INTERVAL_MS));
   }
+  var sourceLoadStatusRecord = /* @__PURE__ */ new Map;
   function applySourceLoadStatus(button, loaded) {
     button.classList.remove(SOURCE_LOAD_OK_CLASS, SOURCE_LOAD_FAILED_CLASS), button.classList.add(loaded ? SOURCE_LOAD_OK_CLASS : SOURCE_LOAD_FAILED_CLASS);
+    let index = getSourceButtonIndex(button);
+    if (index !== -1)
+      sourceLoadStatusRecord.set(index, loaded);
   }
-  async function evaluateSelectedSource(timeoutMs) {
-    let button = getSelectedSourceButton();
-    if (!button)
-      return !1;
+  function restoreRecordedSourceLoadStatus() {
+    sourceLoadStatusRecord.forEach((loaded, index) => {
+      let button = getSourceButton(index);
+      if (!button)
+        return;
+      let expectedClass = loaded ? SOURCE_LOAD_OK_CLASS : SOURCE_LOAD_FAILED_CLASS;
+      if (!button.classList.contains(expectedClass))
+        applySourceLoadStatus(button, loaded);
+    });
+  }
+  function hasSourceLoadStatus(button) {
+    return button.classList.contains(SOURCE_LOAD_OK_CLASS) || button.classList.contains(SOURCE_LOAD_FAILED_CLASS);
+  }
+  function finalizeSourceBeforeSwitch() {
+    evaluationSequence++;
+    let previousIndex = pendingTargetIndex, previousButton = previousIndex !== null ? getSourceButton(previousIndex) : getSelectedSourceButton();
+    if (pendingTargetIndex = null, previousButton && !hasSourceLoadStatus(previousButton))
+      applySourceLoadStatus(previousButton, isVideoLoaded());
+  }
+  async function evaluateSelectedSource(targetIndex, timeoutMs) {
     let sequence = ++evaluationSequence;
-    await waitForSourceReset(SOURCE_RESET_GRACE_MS);
-    let loaded = await waitUntilVideoLoaded(Math.max(timeoutMs - SOURCE_RESET_GRACE_MS, 0));
-    if (sequence === evaluationSequence)
+    if (pendingTargetIndex = targetIndex, !getSourceButton(targetIndex))
+      return pendingTargetIndex = null, !1;
+    await waitForSourceReset(SOURCE_RESET_GRACE_MS, sequence);
+    let loaded = await waitUntilVideoLoaded(Math.max(timeoutMs - SOURCE_RESET_GRACE_MS, 0), sequence);
+    if (sequence !== evaluationSequence)
+      return !1;
+    pendingTargetIndex = null;
+    let button = getSourceButton(targetIndex);
+    if (button)
       applySourceLoadStatus(button, loaded);
     return loaded;
   }
   function checkSelectedSourceOnPlayback() {
+    if (pendingTargetIndex !== null)
+      return;
     let button = getSelectedSourceButton();
     if (button && isVideoLoaded())
       applySourceLoadStatus(button, !0);
@@ -704,13 +834,18 @@
       let style = document.createElement("style");
       style.id = SOURCE_LOAD_STYLE_ID, style.textContent = SOURCE_LOAD_STATUS_CSS, (document.head ?? document.documentElement).appendChild(style);
     }
+    setInterval(restoreRecordedSourceLoadStatus, LOAD_CHECK_INTERVAL_MS);
     let handleClick = (event) => {
       if (!event.isTrusted || !(event.target instanceof Element))
         return;
       let button = event.target.closest(SOURCE_BUTTON_SELECTOR);
-      if (!button || button.classList.contains(SOURCE_SELECTED_CLASS))
+      if (!button || isSourceSelected(button))
         return;
-      evaluateSelectedSource(SOURCE_LOAD_TIMEOUT_MS);
+      finalizeSourceBeforeSwitch();
+      let targetIndex = getSourceButtonIndex(button);
+      if (targetIndex === -1)
+        return;
+      evaluateSelectedSource(targetIndex, SOURCE_LOAD_TIMEOUT_MS);
     };
     document.addEventListener("click", handleClick, !0), watchVideoState((state) => {
       if (state === "playing" /* PLAYING */ || state === "loaded" /* LOADED */)
@@ -745,7 +880,7 @@
     let episodeIndex = getCurrentEpisodeIndex(), sources = document.querySelectorAll(SOURCE_BUTTON_SELECTOR);
     if (targetSourceIndex < 0 || targetSourceIndex >= sources.length)
       return !1;
-    return sources[targetSourceIndex].click(), restoreEpisodeAfterSwitch(episodeIndex, targetSourceIndex);
+    return finalizeSourceBeforeSwitch(), sources[targetSourceIndex].click(), restoreEpisodeAfterSwitch(episodeIndex, targetSourceIndex);
   }
   function watchSourceClickKeepEpisode(onEpisodeRestored) {
     let handleClick = (event) => {
@@ -754,9 +889,9 @@
       let button = event.target.closest(SOURCE_BUTTON_SELECTOR);
       if (!button)
         return;
-      if (button.classList.contains(SOURCE_SELECTED_CLASS))
+      if (isSourceSelected(button))
         return;
-      let targetIndex = Array.from(document.querySelectorAll(SOURCE_BUTTON_SELECTOR)).indexOf(button);
+      let targetIndex = getSourceButtonIndex(button);
       if (targetIndex === -1)
         return;
       let episodeIndex = getCurrentEpisodeIndex();
@@ -771,7 +906,34 @@
   }
 
   // src/movieffm/features/player/auto-source-switch.ts
-  var AUTO_SOURCE_SWITCH_CONTROL_ID = "vsd-auto-source-switch-control", AUTO_SOURCE_SWITCH_STYLE = "position: fixed; left: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;", AUTO_SOURCE_SWITCH_STATUS_STYLE = "margin-left: 8px;";
+  var AUTO_SOURCE_SWITCH_CONTROL_ID = "vsd-auto-source-switch-control", SOURCE_TABS_SELECTOR = ".single_tabs", AUTO_SOURCE_SWITCH_STYLE = "display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; user-select: none;", AUTO_SOURCE_SWITCH_BUTTON_STYLE = "padding: 4px 10px; cursor: pointer;", AUTO_SOURCE_WAIT_SELECT_STYLE = "cursor: pointer;";
+  var AUTO_SOURCE_WAIT_OPTIONS = [
+    { value: 10 /* SECONDS_10 */, label: "10 秒" },
+    { value: 20 /* SECONDS_20 */, label: "20 秒" },
+    { value: 30 /* SECONDS_30 */, label: "30 秒" },
+    { value: 60 /* SECONDS_60 */, label: "60 秒" }
+  ], AUTO_SOURCE_WAIT_DEFAULT = 30 /* SECONDS_30 */, AUTO_SOURCE_WAIT_STORAGE_KEY = "movieffm:auto-source-switch-wait";
+  function resolveStoredWaitSeconds() {
+    let stored = readStoredValue(AUTO_SOURCE_WAIT_STORAGE_KEY, AUTO_SOURCE_WAIT_DEFAULT);
+    return AUTO_SOURCE_WAIT_OPTIONS.some((option) => option.value === stored) ? stored : AUTO_SOURCE_WAIT_DEFAULT;
+  }
+  function createWaitSelect(onChange) {
+    let select = document.createElement("select");
+    return select.style.cssText = AUTO_SOURCE_WAIT_SELECT_STYLE, AUTO_SOURCE_WAIT_OPTIONS.forEach(({ value, label }) => {
+      let option = document.createElement("option");
+      option.value = String(value), option.textContent = label, select.appendChild(option);
+    }), select.value = String(resolveStoredWaitSeconds()), select.addEventListener("change", () => {
+      onChange(Number(select.value)), writeStoredValue(AUTO_SOURCE_WAIT_STORAGE_KEY, Number(select.value));
+    }), select;
+  }
+  function placeControlAboveSourceTabs(control) {
+    let sourceTabs = document.querySelector(SOURCE_TABS_SELECTOR);
+    if (sourceTabs && sourceTabs.parentElement) {
+      sourceTabs.parentElement.insertBefore(control, sourceTabs);
+      return;
+    }
+    document.body.appendChild(control);
+  }
   function buildAttemptOrder(startIndex, count) {
     if (startIndex === -1)
       return Array.from({ length: count }, (_, offset) => offset);
@@ -783,9 +945,11 @@
     let control = document.createElement("div");
     control.id = AUTO_SOURCE_SWITCH_CONTROL_ID, control.style.cssText = AUTO_SOURCE_SWITCH_STYLE;
     let toggleButton = document.createElement("button");
-    toggleButton.type = "button", toggleButton.textContent = "自動切換分流";
-    let statusText = document.createElement("span");
-    statusText.style.cssText = AUTO_SOURCE_SWITCH_STATUS_STYLE, control.appendChild(toggleButton), control.appendChild(statusText), document.body.appendChild(control), overlayPlacementController.register(control), overlayVisibilityController.register(control);
+    toggleButton.type = "button", toggleButton.textContent = "自動切換分流", toggleButton.style.cssText = AUTO_SOURCE_SWITCH_BUTTON_STYLE;
+    let statusText = document.createElement("span"), waitSeconds = resolveStoredWaitSeconds(), waitSelect = createWaitSelect((seconds) => {
+      waitSeconds = seconds;
+    }), waitLabel = document.createElement("label");
+    waitLabel.appendChild(document.createTextNode("等待：")), waitLabel.appendChild(waitSelect), control.appendChild(toggleButton), control.appendChild(waitLabel), control.appendChild(statusText), placeControlAboveSourceTabs(control);
     let isRunning = !1;
     function setStatus(message) {
       statusText.textContent = message;
@@ -806,10 +970,10 @@
       }
       for (let position = 0;position < attemptOrder.length && isRunning; position += 1) {
         let targetIndex = attemptOrder[position];
-        if (setStatus("切換分流 " + (targetIndex + 1) + "/" + sourceCount + "（" + (position + 1) + "/" + attemptOrder.length + "）"), await switchSourceKeepEpisode(targetIndex), !isRunning)
+        if (setStatus("切換分流 " + (targetIndex + 1) + "/" + sourceCount + "（" + (position + 1) + "/" + attemptOrder.length + "）"), finalizeSourceBeforeSwitch(), await switchSourceKeepEpisode(targetIndex), !isRunning)
           break;
         setStatus("等待分流 " + (targetIndex + 1) + "/" + sourceCount + " 載入…");
-        let loaded = await evaluateSelectedSource(SOURCE_LOAD_TIMEOUT_MS);
+        let loaded = await evaluateSelectedSource(targetIndex, waitSeconds * 1000);
         if (!isRunning)
           break;
         if (loaded) {
