@@ -11,8 +11,11 @@ export const metadata: IUserscriptMeta = {
 	version: '2026-09-07',
 	description: 'movieffm 動漫列表頁：為已完結（全XX集／已完結）的項目加上醒目邊框。',
 	match: [
+		/** 已被台灣政府封鎖 */
 		'https://www.movieffm.net/*',
 		'https://www.mvffm.net/*',
+		/** 網站域名變更會在此通知 */
+		'https://mvffm.com/',
 	],
 	icon: 'https://www.google.com/s2/favicons?sz=64&domain=mvffm.net',
 };
