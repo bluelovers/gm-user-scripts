@@ -2,7 +2,14 @@ import { GM_addStyle } from '../../../lib/dom/dom.js';
 import { getLastUserActivityTime, watchUserActivity } from '../../../lib/event/user-activity.js';
 import { readStoredValue, writeStoredValue } from '../../../lib/storage/local-storage.js';
 import { EnumVideoPlaybackState, getVideoElement, watchVideoState } from '../video/state.js';
-import { getButtonName, setEpisodeInfoPanelVisible } from './episode-info-panel.js';
+import {
+	EnumEpisodePanelVisibility,
+	getButtonName,
+	getEpisodeInfoPanelVisibility,
+	setEpisodeInfoPanelVisible,
+	setEpisodeInfoPanelVisibility,
+	watchEpisodeInfoPanelVisibility,
+} from './episode-info-panel.js';
 import { captureFullscreenState, mergeFullscreenSnapshot, restoreFullscreenState } from './fullscreen-restore.js';
 import type { IFullscreenSnapshot } from './fullscreen-restore.js';
 import { overlayPlacementController } from './overlay-geometry.js';
@@ -41,6 +48,9 @@ const AUTO_NEXT_LABEL_CSS = `
 	}
 `;
 
+/** 資訊面板顯示切換鈕樣式：置於勾選項上方的獨立一列 */
+const PANEL_TOGGLE_BUTTON_STYLE = 'display: block; width: 100%; margin-bottom: 4px; padding: 4px 8px; font-size: 14px; cursor: pointer; border-radius: 4px;';
+
 /** 自動切換下一集控制項的控制代碼 */
 export interface IAutoNextEpisodeHandle
 {
@@ -72,6 +82,9 @@ export interface IAutoNextEpisodeHandle
  * （按鍵、滑鼠）即暫停自動切換並顯示常駐提示，勾選狀態保留；
  * 暫停期間的活動僅記錄標記，於下次播放結束時才恢復切換，
  * 勾選狀態變更亦會清除暫停狀態。
+ *
+ * 資訊面板切換：控制項頂部提供顯示／隱藏按鈕，供手機等難以觸發 hover 的裝置
+ * 主動顯示資訊面板（強制顯示）或將其隱藏。
  *
  * @returns 控制代碼；頁面上已存在控制項時為 null
  */
@@ -136,6 +149,35 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	const control = document.createElement('div');
 	control.id = AUTO_NEXT_CONTROL_ID;
 	control.style.cssText = 'position: fixed; right: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;';
+
+	/** 資訊面板顯示切換鈕：手機等難以觸發 hover 的裝置改以按鈕主動顯示／隱藏資訊面板 */
+	const panelToggleButton = document.createElement('button');
+	panelToggleButton.type = 'button';
+	panelToggleButton.style.cssText = PANEL_TOGGLE_BUTTON_STYLE;
+	control.appendChild(panelToggleButton);
+
+	/** 切換鈕文字：強制顯示時為「隱藏資訊」，其餘（自動、手動隱藏）為「顯示資訊」 */
+	function renderPanelToggleButton(): void
+	{
+		panelToggleButton.textContent = getEpisodeInfoPanelVisibility() === EnumEpisodePanelVisibility.FORCED_VISIBLE
+			? '隱藏資訊'
+			: '顯示資訊';
+	}
+
+	renderPanelToggleButton();
+
+	/** 面板顯示模式可能由其他來源變更，鈕文字隨之同步 */
+	const disposePanelVisibilityWatch = watchEpisodeInfoPanelVisibility(renderPanelToggleButton);
+
+	/** 首次按下由自動切為強制顯示，其後於顯示與隱藏之間切換 */
+	panelToggleButton.addEventListener('click', () =>
+	{
+		setEpisodeInfoPanelVisibility(
+			getEpisodeInfoPanelVisibility() === EnumEpisodePanelVisibility.FORCED_VISIBLE
+				? EnumEpisodePanelVisibility.HIDDEN
+				: EnumEpisodePanelVisibility.FORCED_VISIBLE,
+		);
+	});
 
 	const checkboxLabel = document.createElement('label');
 	checkboxLabel.appendChild(checkbox);
@@ -384,6 +426,7 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 
 			disposeWatch();
 			disposeActivityWatch();
+			disposePanelVisibilityWatch();
 			overlayPlacementController.unregister(control);
 			overlayVisibilityController.unregister(control);
 			control.remove();
