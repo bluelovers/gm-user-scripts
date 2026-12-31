@@ -10,12 +10,31 @@
 // @downloadURL https://raw.githubusercontent.com/bluelovers/gm-user-scripts/v2-202608/dist/movieffm.user.js
 // @match       https://www.movieffm.net/*
 // @match       https://www.mvffm.net/*
+// @match       https://mvffm.com/
 // ==/UserScript==
 (() => {
   // src/lib/dom/dom.ts
   function GM_addStyle(css) {
     let style = document.createElement("style");
     style.textContent = css, (document.head || document.documentElement).appendChild(style);
+  }
+
+  // src/lib/env/window.ts
+  var lazyUnsafeWindow = (() => {
+    try {
+      if (typeof unsafeWindow < "u")
+        return unsafeWindow;
+    } catch {}
+    return window;
+  })();
+
+  // src/movieffm/features/ad-blocker.ts
+  function adBlocker() {
+    try {
+      lazyUnsafeWindow.hexcb = () => {}, lazyUnsafeWindow.cl__abcngfg__d = null;
+    } catch (error) {
+      console.error("adBlocker error:", error);
+    }
   }
 
   // src/movieffm/features/list-item-info.ts
@@ -391,12 +410,16 @@
     if (registeredOverlays.size === 0)
       stopWatching();
   }
+  var BOTTOM_MENU_ID = "wp-bottom-menu";
+  function getBottomMenuHeight() {
+    let menu = document.getElementById(BOTTOM_MENU_ID);
+    return menu ? menu.getBoundingClientRect().height : 0;
+  }
   function applyCheckboxPlacement(overlay) {
-    let controlAreaRect = getPlayerControlAreaRect(), defaultRect = getOverlayRectAtBottom(overlay, 16);
+    let controlAreaRect = getPlayerControlAreaRect(), bottomPx = getBottomMenuHeight() + 16, defaultRect = getOverlayRectAtBottom(overlay, bottomPx);
     if (controlAreaRect && rectsOverlap(defaultRect, controlAreaRect))
-      overlay.style.bottom = window.innerHeight - controlAreaRect.top + 16 + "px";
-    else
-      overlay.style.bottom = "16px";
+      bottomPx = Math.max(bottomPx, window.innerHeight - controlAreaRect.top + 16);
+    overlay.style.bottom = bottomPx + "px";
   }
   function resetCheckboxPlacement(overlay) {
     overlay.style.bottom = "";
@@ -556,11 +579,38 @@
   }
 
   // src/movieffm/features/player/episode-info-panel.ts
-  var EPISODE_INFO_PANEL_ID = "vsd-episode-info-panel", EPISODE_INFO_PANEL_STYLE = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: rgba(0, 0, 0, 0.75); color: #ffffff; font-size: 16px; line-height: 1.9; padding: 16px 20px; border-radius: 8px; user-select: none; transition: opacity 0.25s ease;", EPISODE_NAV_BUTTON_STYLE = "padding: 4px 12px; font-size: 14px; cursor: pointer; border-radius: 4px;";
-  function setEpisodeInfoPanelVisible(visible) {
+  var EPISODE_INFO_PANEL_ID = "vsd-episode-info-panel", EPISODE_INFO_PANEL_STYLE = "position: fixed; right: 32px; top: 50%; transform: translateY(-50%); z-index: 10000; background: rgba(0, 0, 0, 0.75); color: #ffffff; font-size: 16px; line-height: 1.9; padding: 16px 20px; border-radius: 8px; user-select: none; transition: opacity 0.25s ease;";
+  var panelVisibility = "auto" /* AUTO */, isYieldedForCountdown = !1, visibilityListeners = /* @__PURE__ */ new Set;
+  function syncPanelDisplay() {
     let panel = document.getElementById(EPISODE_INFO_PANEL_ID);
     if (panel)
-      panel.style.display = visible ? "block" : "none";
+      panel.style.display = panelVisibility === "hidden" /* HIDDEN */ || isYieldedForCountdown ? "none" : "block";
+  }
+  function syncPanelOverlayBehavior() {
+    let panel = document.getElementById(EPISODE_INFO_PANEL_ID);
+    if (!panel)
+      return;
+    if (panelVisibility === "auto" /* AUTO */)
+      overlayVisibilityController.register(panel);
+    else
+      overlayVisibilityController.unregister(panel);
+  }
+  var EPISODE_NAV_BUTTON_STYLE = "padding: 4px 12px; font-size: 14px; cursor: pointer; border-radius: 4px;";
+  function setEpisodeInfoPanelVisible(visible) {
+    isYieldedForCountdown = !visible, syncPanelDisplay();
+  }
+  function getEpisodeInfoPanelVisibility() {
+    return panelVisibility;
+  }
+  function setEpisodeInfoPanelVisibility(visibility) {
+    if (panelVisibility === visibility)
+      return;
+    panelVisibility = visibility, syncPanelOverlayBehavior(), syncPanelDisplay(), visibilityListeners.forEach((listener) => listener(panelVisibility));
+  }
+  function watchEpisodeInfoPanelVisibility(listener) {
+    return visibilityListeners.add(listener), function disposeWatchEpisodeInfoPanelVisibility() {
+      visibilityListeners.delete(listener);
+    };
   }
   function getButtonName(button) {
     if (!button)
@@ -607,7 +657,7 @@
       let followingIndex = getFollowingEpisodeIndex();
       currentEpisodeValue.textContent = getButtonName(getEpisodeButtonInActiveGroup(getCurrentEpisodeIndex())), nextEpisodeValue.textContent = followingIndex === -1 ? "已是最後一集" : getButtonName(getEpisodeButtonInActiveGroup(followingIndex)), sourceNameValue.textContent = getButtonName(getSelectedSourceButton()), previousButton.disabled = getPrecedingEpisodeIndex() === -1, nextButton.disabled = followingIndex === -1;
     }
-    document.body.appendChild(panel), updateEpisodeInfo(), overlayVisibilityController.register(panel);
+    document.body.appendChild(panel), updateEpisodeInfo(), syncPanelOverlayBehavior(), syncPanelDisplay();
     let classObserver = new MutationObserver(updateEpisodeInfo);
     return classObserver.observe(document.body, { attributes: !0, attributeFilter: ["class"], subtree: !0 }), {
       panel,
@@ -631,7 +681,7 @@
 		background: rgba(255, 255, 255, 0.12);
 		border-radius: 3px;
 	}
-`;
+`, PANEL_TOGGLE_BUTTON_STYLE = "display: block; width: 100%; margin-bottom: 4px; padding: 4px 8px; font-size: 14px; cursor: pointer; border-radius: 4px;";
   function createAutoNextEpisodeControl() {
     if (document.getElementById(AUTO_NEXT_CONTROL_ID))
       return null;
@@ -648,6 +698,28 @@
     autoplayCheckbox.type = "checkbox", autoplayCheckbox.checked = readStoredValue(AUTO_NEXT_AUTOPLAY_STORAGE_KEY, !1);
     let control = document.createElement("div");
     control.id = AUTO_NEXT_CONTROL_ID, control.style.cssText = "position: fixed; right: 16px; z-index: 9999; background: rgba(0, 0, 0, 0.75); color: #ffffff; padding: 8px 12px; border-radius: 4px; font-size: 14px; user-select: none;";
+    let panelToggleButton = document.createElement("button");
+    panelToggleButton.type = "button", panelToggleButton.style.cssText = PANEL_TOGGLE_BUTTON_STYLE, control.appendChild(panelToggleButton);
+    function renderPanelToggleButton() {
+      let visibility = getEpisodeInfoPanelVisibility();
+      if (visibility === "forced-visible" /* FORCED_VISIBLE */)
+        panelToggleButton.textContent = "隱藏資訊";
+      else if (visibility === "hidden" /* HIDDEN */)
+        panelToggleButton.textContent = "回到自動";
+      else
+        panelToggleButton.textContent = "顯示資訊";
+    }
+    renderPanelToggleButton();
+    let disposePanelVisibilityWatch = watchEpisodeInfoPanelVisibility(renderPanelToggleButton);
+    function getNextPanelVisibility() {
+      let current = getEpisodeInfoPanelVisibility();
+      if (current === "auto" /* AUTO */)
+        return "forced-visible" /* FORCED_VISIBLE */;
+      return current === "forced-visible" /* FORCED_VISIBLE */ ? "hidden" /* HIDDEN */ : "auto" /* AUTO */;
+    }
+    panelToggleButton.addEventListener("click", () => {
+      setEpisodeInfoPanelVisibility(getNextPanelVisibility());
+    });
     let checkboxLabel = document.createElement("label");
     checkboxLabel.appendChild(checkbox), checkboxLabel.appendChild(document.createTextNode(" 播放結束後自動切換下一集")), control.appendChild(checkboxLabel);
     let autoplayLabel = document.createElement("label");
@@ -731,7 +803,7 @@
       dispose: function disposeAutoNextEpisode() {
         if (hideCountdown(), pendingAutoplayWatch)
           pendingAutoplayWatch(), pendingAutoplayWatch = null;
-        disposeWatch(), disposeActivityWatch(), overlayPlacementController.unregister(control), overlayVisibilityController.unregister(control), control.remove(), countdownDisplay.remove();
+        disposeWatch(), disposeActivityWatch(), disposePanelVisibilityWatch(), overlayPlacementController.unregister(control), overlayVisibilityController.unregister(control), control.remove(), countdownDisplay.remove();
       }
     };
   }
@@ -1024,7 +1096,7 @@
     playerObserver.observe(document.body, { childList: !0, subtree: !0 });
   }
   function main() {
-    GM_addStyle(HIGHLIGHT_CSS), setupListFeatures(), mountListSortFilter(), setupPlayerFeatures();
+    GM_addStyle(HIGHLIGHT_CSS), adBlocker(), setupListFeatures(), mountListSortFilter(), setupPlayerFeatures();
   }
   main();
 })();
