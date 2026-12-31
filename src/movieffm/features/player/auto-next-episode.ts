@@ -83,8 +83,8 @@ export interface IAutoNextEpisodeHandle
  * 暫停期間的活動僅記錄標記，於下次播放結束時才恢復切換，
  * 勾選狀態變更亦會清除暫停狀態。
  *
- * 資訊面板切換：控制項頂部提供顯示／隱藏按鈕，供手機等難以觸發 hover 的裝置
- * 主動顯示資訊面板（強制顯示）或將其隱藏。
+ * 資訊面板切換：控制項頂部提供切換鈕，供手機等難以觸發 hover 的裝置主動操作；
+ * 模式循環為自動 → 強制顯示 → 隱藏 → 回到自動，鈕文字顯示下一次操作。
  *
  * @returns 控制代碼；頁面上已存在控制項時為 null
  */
@@ -156,12 +156,23 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	panelToggleButton.style.cssText = PANEL_TOGGLE_BUTTON_STYLE;
 	control.appendChild(panelToggleButton);
 
-	/** 切換鈕文字：強制顯示時為「隱藏資訊」，其餘（自動、手動隱藏）為「顯示資訊」 */
+	/** 切換鈕文字：依目前顯示模式顯示下一次操作（自動→顯示、顯示→隱藏、隱藏→自動） */
 	function renderPanelToggleButton(): void
 	{
-		panelToggleButton.textContent = getEpisodeInfoPanelVisibility() === EnumEpisodePanelVisibility.FORCED_VISIBLE
-			? '隱藏資訊'
-			: '顯示資訊';
+		const visibility = getEpisodeInfoPanelVisibility();
+
+		if (visibility === EnumEpisodePanelVisibility.FORCED_VISIBLE)
+		{
+			panelToggleButton.textContent = '隱藏資訊';
+		}
+		else if (visibility === EnumEpisodePanelVisibility.HIDDEN)
+		{
+			panelToggleButton.textContent = '回到自動';
+		}
+		else
+		{
+			panelToggleButton.textContent = '顯示資訊';
+		}
 	}
 
 	renderPanelToggleButton();
@@ -169,14 +180,24 @@ export function createAutoNextEpisodeControl(): IAutoNextEpisodeHandle | null
 	/** 面板顯示模式可能由其他來源變更，鈕文字隨之同步 */
 	const disposePanelVisibilityWatch = watchEpisodeInfoPanelVisibility(renderPanelToggleButton);
 
-	/** 首次按下由自動切為強制顯示，其後於顯示與隱藏之間切換 */
+	/** 下一個顯示模式：自動 → 強制顯示 → 隱藏 → 回到自動（循環，任一模式皆可回到自動） */
+	function getNextPanelVisibility(): EnumEpisodePanelVisibility
+	{
+		const current = getEpisodeInfoPanelVisibility();
+
+		if (current === EnumEpisodePanelVisibility.AUTO)
+		{
+			return EnumEpisodePanelVisibility.FORCED_VISIBLE;
+		}
+
+		return current === EnumEpisodePanelVisibility.FORCED_VISIBLE
+			? EnumEpisodePanelVisibility.HIDDEN
+			: EnumEpisodePanelVisibility.AUTO;
+	}
+
 	panelToggleButton.addEventListener('click', () =>
 	{
-		setEpisodeInfoPanelVisibility(
-			getEpisodeInfoPanelVisibility() === EnumEpisodePanelVisibility.FORCED_VISIBLE
-				? EnumEpisodePanelVisibility.HIDDEN
-				: EnumEpisodePanelVisibility.FORCED_VISIBLE,
-		);
+		setEpisodeInfoPanelVisibility(getNextPanelVisibility());
 	});
 
 	const checkboxLabel = document.createElement('label');
