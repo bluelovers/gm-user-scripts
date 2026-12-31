@@ -1,4 +1,5 @@
 import { GM_addStyle } from '../lib/dom/dom.js';
+import { adBlocker } from './features/ad-blocker.js';
 import { HIGHLIGHT_CSS, highlightCompletedItems } from './features/features.js';
 import { LIST_ITEMS_SELECTOR } from './features/list-item-info.js';
 import { mountListKeyboardNavigation } from './features/list-keyboard-navigation.js';
@@ -90,6 +91,8 @@ function setupPlayerFeatures(): void
 function main(): void
 {
 	GM_addStyle(HIGHLIGHT_CSS);
+
+	adBlocker();
 
 	setupListFeatures();
 	mountListSortFilter();
